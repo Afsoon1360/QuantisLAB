@@ -137,3 +137,23 @@
 2. اعمال دو خط اتصال (بخش ۳) و سپس حذف `config/urls_offline.py` و تنظیم `pytest.ini` روی settings واقعی.
 3. `manage.py migrate` روی PostgreSQL و `pytest -q` کامل با settings واقعی.
 4. به‌روزرسانی همین فایل و ماتریس پذیرش با خروجی واقعی.
+
+---
+
+## ۸. انتشار در مخزن گیت
+
+| مورد | مقدار |
+|---|---|
+| مخزن | `https://github.com/Afsoon1360/QuantisLAB.git` |
+| شاخه | `master` |
+| کامیت اولیه | `2f5dce7` — ۱۳۱ فایل |
+| وضعیت remote | `refs/heads/master` = همان کامیت؛ درخت کاری پاک |
+| حجم `.git` | ۶۳۲ کیلوبایت |
+
+**آپلود نشد (طبق `.gitignore` و `.freebuffignore`):** `backend/.venv/`، `frontend/node_modules/`، `frontend/dist/`، `__pycache__/`، `*.pyc`، `.pytest_cache/`، `.ruff_cache/`، `.env`/`.env.*`، `**/secrets/`، `**/private-files/`، `**/raw-data/`، همهٔ `*.xlsx`/`*.xls`/`*.xlsm` و `*.log`.
+
+**نکتهٔ محیطی:** فایل `.git/config` نیز (مثل بقیهٔ فایل‌های bootstrap) برای حساب جاری فقط‌خواندنی است؛ بنابراین `git remote add`، تنظیم `user.name/user.email` و helper اعتبارنامه در آن ذخیره نشدند و هر فرمان گیت با `-c remote.origin.url=... -c user.name=... -c user.email=...` اجرا می‌شود. بعد از بازشدن ACL، یک‌بار `git remote add origin <url>` و `git config user.name/user.email` را اجرا کنید تا تنظیمات پایدار شوند.
+
+**هویت کامیت:** `Afsoon1360 <Afsoon1360@users.noreply.github.com>` (چون هیچ `gitconfig` سراسری روی این دستگاه وجود نداشت). اگر هویت دیگری می‌خواهید، `git commit --amend --reset-author` را با ایمیل خودتان اجرا کنید.
+
+ورود به GitHub با Git Credential Manager انجام شد و اعتبارنامه در آن ذخیره شده است.
