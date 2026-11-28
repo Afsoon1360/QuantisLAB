@@ -1,0 +1,99 @@
+# ماتریس رهگیری آزمون‌های پذیرش A01–A34
+
+**وضعیت فعلی:** شش آزمون سطح ورود/پارسر (**A01، A02، A03، A07، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند.
+**ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
+
+> **محیط اجرای تست‌ها:** چون `config/settings.py` به راز `backend.env` نیاز دارد و آن فایل برای حساب ساخت ناخوانا است، اجرای Django با ماژول `backend/config/settings_offline.py` (SQLite در حافظه، بدون هیچ رازی) انجام شد. این ماژول فقط ابزار راستی‌آزمایی محلی است و در `config/settings.py`/`wsgi.py` استفاده نمی‌شود. اتصال واقعی (ثبت `apps.imports` در `INSTALLED_APPS` و `include` در `config/urls.py`) هنوز انجام نشده و فایل‌ها فقط‌خواندنی‌اند.
+
+نام برش‌ها مطابق `docs/PHASE_1_ROADMAP_FA.md`: S1 زیرساخت، S2 آپلود، S3 پارسر، S4 نوع ردیف/نگاشت، S5 پیش‌نمایش، S6 قواعد نسخه‌دار، S7 موتور، S8 گزارش. `P2` = فاز ۲ (پذیرش/پروژه)، `OPS` = بهره‌برداری.
+
+---
+
+## الف) ساختار Excel و ورود فایل
+
+| آزمون | سناریو (خلاصه سند) | گام | فایل تست پیشنهادی | وضعیت |
+|---|---|---|---|---|
+| A01 | ورود `source.xlsx`؛ ۹ شیت شناخته شوند و شیت خالی مشکل نسازد | S3 (+S2) | `backend/tests/parser/test_nine_sheets.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+| A02 | سرستون تکراری/متفاوت؛ مقدار به عنصر، طول‌موج و واحد بخش درست وصل شود | S3 | `backend/tests/parser/test_repeated_headers.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+| A03 | `ncs5` چند بار قرائت شده؛ هر بار با زمان و موقعیت مستقل حفظ شود | S3 | `backend/tests/parser/test_reference_material_repeats.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+| A07 | شیت Internal Standards خالی؛ هیچ ادعای تصحیح IS نشود | S3 (+S7) | `backend/tests/parser/test_empty_internal_standards.py` | **PASS (سطح پارسر)** — بخش موتور تصحیح در S7 باقی است |
+| A12 | یک فایل دو بار بارگذاری شود؛ هشدار هش و جلوگیری از نتیجهٔ تکراری | S2 | `backend/tests/api/test_duplicate_hash.py` | **PASS** (۵ تست، SQLite آفلاین): آپلود اول ۲۰۱ و پارس‌شده، همان بایت‌ها با نام دیگر ۴۰۹ `duplicate_file` و تنها یک رکورد، `confirm_duplicate=true` رکورد دوم با `duplicate_of`، فایل غیر XLSX ۴۰۰ `not_xlsx`، کاربر ناشناس ۴۰۱/۴۰۳ |
+| A23 | متن، `<`، `>`، خانهٔ خالی، منفی؛ وضعیت معنایی حفظ و عدد ساختگی تولید نشود | S3 | `backend/tests/parser/test_value_states.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+
+## ب) روش، QC و تصحیح
+
+| آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
+|---|---|---|---|---|
+| A04 | مقدار مرجع QC موجود نیست؛ QC «نامشخص/در انتظار مرجع» و بدون ضریب خودکار | S6/S7 | `backend/tests/qc/test_missing_reference.py` | PLANNED / NOT RUN |
+| A05 | QC در محدودهٔ SOP؛ نتیجه صرفاً به‌خاطر قبولی QC ضرب نشود | S7 | `backend/tests/correction/test_accepted_qc_no_multiply.py` | PLANNED / NOT RUN |
+| A06 | QC خارج از حد؛ هشدار + جلوگیری از انتشار، بدون ضرب خودکار | S6/S7 | `backend/tests/qc/test_out_of_limit_blocks.py` | PLANNED / NOT RUN |
+| A08 | روش بلنک را قبلاً در دستگاه اعمال کرده؛ تفریق دوباره رخ ندهد | S7 | `backend/tests/correction/test_no_double_blank.py` | PLANNED / NOT RUN |
+| A09 | دو طول‌موج برای یک عنصر؛ طول‌موج مبنا از روش، تغییر موردی فقط با دلیل | S6 (+S8) | `backend/tests/qc/test_wavelength_policy.py` | PLANNED / NOT RUN |
+| A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/qc/test_near_loq_criterion.py` | PLANNED / NOT RUN |
+| A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py` | PLANNED / NOT RUN |
+| A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | PLANNED / NOT RUN |
+| A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | PLANNED / NOT RUN |
+| A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | PLANNED / NOT RUN |
+| A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | `backend/tests/correction/test_invalid_inputs_stop.py` | PLANNED / NOT RUN |
+| A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | PLANNED / NOT RUN |
+| A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PLANNED / NOT RUN |
+| A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | PLANNED / NOT RUN |
+| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | `backend/tests/security/test_rule_activation_permission.py` | PLANNED / NOT RUN |
+
+## ج) نتایج و گزارش
+
+| آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
+|---|---|---|---|---|
+| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | PLANNED / NOT RUN |
+| A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` | PLANNED / NOT RUN |
+| A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | PLANNED / NOT RUN |
+| A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py` | PLANNED / NOT RUN |
+| A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/results/test_result_versioning.py` | PLANNED / NOT RUN |
+| A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | PLANNED / NOT RUN |
+
+## د) پذیرش و پروژه (فاز ۲)
+
+| آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
+|---|---|---|---|---|
+| A15 | دو کاربر هم‌زمان پذیرش؛ شمارهٔ ماهانه بدون تکرار | P2 | `backend/tests/samples/test_concurrent_sequence.py` | PLANNED / NOT RUN |
+| A16 | گذر از آبان به آذر؛ شمارهٔ آذر از `1405-09-0001` | P2 | `backend/tests/samples/test_jalali_rollover.py` | PLANNED / NOT RUN |
+| A17 | نمونهٔ داخلی و خارجی؛ ثبت مشخصات آورنده و تفکیک گزارش | P2 | `backend/tests/samples/test_origin_separation.py` | PLANNED / NOT RUN |
+| A18 | فایل ۱۰۰ نمونه از پروژه‌های مختلف؛ هر شناسه به پروندهٔ خودش | P2 | `backend/tests/imports/test_multi_project.py` | PLANNED / NOT RUN |
+
+> در فاز ۱، `Lab. NO.` فقط از نگاشت دستی تأییدشده پر می‌شود؛ داده‌های واقعی نمونه‌ها تا فاز ۲ موجود نیست.
+
+## ه) بهره‌برداری
+
+| آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
+|---|---|---|---|---|
+| A20 | بدون اینترنت عمومی؛ ورود، پردازش، UI، فونت، نمودار و خروجی کار کنند | OPS | `ops/tests/offline-checklist.md` + آزمون دستی ثبت‌شده | PLANNED / NOT RUN |
+| A21 | چند کاربر هم‌زمان نتایج را ببینند؛ بدون تداخل/ازدست‌رفتن داده و با کنترل ویرایش | OPS | `backend/tests/ops/test_concurrent_access.py` | PLANNED / NOT RUN |
+| A22 | از کار افتادن سرور/دیسک؛ بازیابی داده و فایل خام/گزارش از بکاپ جدا | OPS | `ops/tests/restore-drill.md` | PLANNED / NOT RUN |
+
+---
+
+## پوشش تجمیعی
+
+| گام | آزمون‌ها |
+|---|---|
+| S1 | (زیرساخت؛ بدون آزمون پذیرش) |
+| S2 | A12، بخش فایلِ A25 |
+| S3 | A01, A02, A03, A07, A23 |
+| S4 | A11 |
+| S5 | A01/A23 (UX)، بخشی از A13 |
+| S6 | A04, A06, A09, A24, A26, A32, A34 |
+| S7 | A05, A08, A10, A13, A27, A28, A29, A30, A31, A33 |
+| S8 | A14, A19, A25 |
+| فاز ۲ | A15, A16, A17, A18 |
+| بهره‌برداری | A20, A21, A22 |
+
+**جمع:** ۳۴ شناسه، ۳۴ ردیف، هیچ شناسه‌ای حذف نشده است.
+
+---
+
+## قواعد ثبت نتیجه
+
+1. وضعیت هر ردیف فقط با خروجی واقعی اجرا (`pytest -q` یا مدرک آزمون دستی امضاشده) از `NOT RUN` به `PASS`/`FAIL` تغییر می‌کند.
+2. آزمون مقایسه با دادهٔ واقعی (۲–۳ نمونهٔ تأییدشده) بدون امضای مسئول فنی **PASS نیست**.
+3. هر آزمون باید fixture ساختگیِ **برچسب‌دار** داشته باشد؛ عدد ساختگی نباید شبیه نتیجهٔ лабораторی واقعی باشد.
+4. A20/A21/A22 آزمون دستی/زیرساختی هستند و با چک‌لیست امضاشده ثبت می‌شوند، نه با ادعا.

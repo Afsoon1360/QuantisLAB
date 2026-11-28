@@ -1,0 +1,12 @@
+# Django 5.2 LTS baseline, Python 3.13. Use requirements.lock.txt after first install.
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.18
+psycopg[binary]>=3.2,<3.4
+openpyxl>=3.1.5,<4
+python-dotenv>=1.0,<2
+jdatetime>=5.0,<6
+django-cors-headers>=4.7,<5
+waitress>=3.0,<4
+pytest>=8,<10
+pytest-django>=4.11,<5
+ruff>=0.12,<1

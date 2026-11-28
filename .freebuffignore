@@ -1,0 +1,14 @@
+# Do not upload/mirror generated dependencies, credentials or laboratory data.
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+**/secrets/
+**/private-files/
+**/raw-data/
+**/*.xlsx
+**/*.xls
+**/*.xlsm
+*.log
+# QuantisLAB_Runtime is kept outside the project on purpose.

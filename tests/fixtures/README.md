@@ -1,0 +1,1 @@
+Only anonymized, authorized input fixtures and expert-approved golden outputs. The two spreadsheets referred to in v2.1 are NOT included. No real person names, national IDs, or customer data in Git or cloud-agent prompts.
