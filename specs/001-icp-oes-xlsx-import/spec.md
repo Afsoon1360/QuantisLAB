@@ -1,10 +1,10 @@
 # Feature Specification: ورود امن اکسل ICP-OES و پیش‌نمایش قابل ردیابی
 
-**Feature Branch**: `001-icp-oes-xlsx-import` (شاخهٔ Git ساخته نشده است؛ مخزن در زمان تدوین این سند هیچ commit و هیچ شاخهٔ feature ندارد)
+**Feature Branch**: `001-icp-oes-xlsx-import` (دایرکتوری مشخصه؛ شاخهٔ Git همچنان `master` است)
 
 **Created**: ۱ آذر ۱۴۰۵ / ۲۲ نوامبر ۲۰۲۶
 
-**Status**: Draft (پیش‌نویس تدوین‌شده به‌صورت دستی بر پایهٔ قالب نصب‌شدهٔ Spec Kit 1.4.3 — خروجی اجرای `/speckit.specify` نیست)
+**Status**: Implemented (S2/S3) — مشخصه بر پایهٔ قالب Spec Kit 1.4.3 تدوین شده و طراحی تکمیلی آن در `research.md`, `data-model.md`, `contracts/`, `quickstart.md` و `checklists/requirements.md` آمده است.
 
 **Input**: پیشنهاد نخستین برش در `docs/PHASE_1_ROADMAP_FA.md` (برش‌های S2، S3، S5) بر اساس `docs/QuantisLab_Final_Spec_FA_v2.1.md` §6 و §17
 

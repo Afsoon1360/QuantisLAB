@@ -158,4 +158,27 @@
 
 ورود به GitHub با Git Credential Manager انجام شد و اعتبارنامه در آن ذخیره شده است.
 
+---
+
+## ۹. مجموعهٔ پلن Spec Kit (۲۳ نوامبر ۲۰۲۶)
+
+پس از بازخورد مالک («باید بر اساس `docs/FREEBUFF_FIRST_PROMPT_FA.md` تمامی پلن‌ها ساخته شوند»)، مجموعهٔ کامل ویژگی‌ها با اسکریپت رسمی `.specify/scripts/powershell/create-new-feature.ps1` ساخته شد و برای هر ویژگی `spec.md`, `plan.md`, `tasks.md`, `checklists/requirements.md` نوشته شد.
+
+| # | ویژگی | آزمون |
+|---|---|---|
+| 001 | `icp-oes-xlsx-import` (تکمیل‌شده با research/data-model/contracts/quickstart) | A01,A02,A03,A07,A12,A23 |
+| 002 | `run-identity-mapping` | A11 |
+| 003 | `structural-preview-ui` | A01/A23 (UX) |
+| 004 | `qc-and-rule-versioning` | A04,A06,A09,A24,A26,A32,A34 |
+| 005 | `decimal-correction-engine` | A05,A08,A10,A13,A27–A31,A33 |
+| 006 | `report-export` | A14,A19,A25,A31 |
+| 007 | `sample-reception-numbering` | A15–A18,A21 |
+| 008 | `offline-ops-restore` | A20,A22 |
+
+فهرست و نگاشت کامل در `specs/FEATURE_INDEX.md`.
+
+**تفاوت با روش دستی قبلی:** اکنون هر واحد کار یک داستان کاربر اولویت‌دار، FRهای آزمون‌پذیر، SCهای قابل اندازه‌گیری، برنامهٔ فنی، ریسک‌ها و وظایف شماره‌دار با مسیر فایل دارد. تنها ویژگی 001 کد دارد.
+
+**محدودیت:** فایل‌های `specs/README.md` و `.gitignore` برای این حساب فقط‌خواندنی‌اند، بنابراین فهرست در `specs/FEATURE_INDEX.md` نگه داشته می‌شود.
+
 **پوشهٔ `.obsidian/`:** این پوشه (وضعیت ویرایشگر Obsidian، شامل `workspace.json`) فقط تنظیمات محلی است و نباید منتشر شود. در کامیت `90ed9ce` به‌اشتباه همراه شد و سپس با `git rm -r --cached .obsidian` از مخزن خارج شد (فایل‌ها روی دیسک باقی می‌مانند). چون `.gitignore` هم برای این حساب فقط‌خواندنی است، الگوی `.obsidian/` هنوز به آن اضافه نشده؛ پس از بازشدن ACL یک خط `.obsidian/` زیر بخش «OS/editor» اضافه کنید.

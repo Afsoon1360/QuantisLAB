@@ -4,7 +4,7 @@
 
 **Input**: `specs/001-icp-oes-xlsx-import/spec.md`
 
-**Note**: این فایل به‌صورت دستی بر پایهٔ `.specify/templates/plan-template.md` تدوین شده است و خروجی اجرای `/speckit.plan` نیست. مراحل `research`/`data-model`/`contracts` در این نوبت عمداً تولید نشده‌اند و باید با فرمان Spec Kit پس از تأیید مالک ساخته شوند.
+**Design artifacts**: `research.md` (تصمیم‌های فنی و دلیل هر یک)، `data-model.md` (موجودیت‌ها و قیدها)، `contracts/imports-files-api.md` (قرارداد API)، `quickstart.md` (گام‌های راستی‌آزمایی). این فایل بر پایهٔ `.specify/templates/plan-template.md` تدوین شده است.
 
 ## Summary
 
