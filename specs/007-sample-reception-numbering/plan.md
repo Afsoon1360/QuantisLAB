@@ -12,7 +12,7 @@
 - Django 5.2 + DRF؛ اپ `backend/apps/samples/`
 - PostgreSQL 17 با `SELECT ... FOR UPDATE` روی ردیف شمارنده و `transaction.atomic`
 - تبدیل تاریخ شمسی: کتابخانهٔ تست‌شده (نیازمند تأیید نسخه در plan نهایی)
-- نقش‌ها: groups Django (`operator`, `expert`, `technical_manager`, `viewer`)
+- نقش‌ها: از ویژگی `009-accounts-and-roles` (`operator`, `technical_manager`, `admin`) — اینجا تعریف نمی‌شوند
 
 ## Constitution Check
 

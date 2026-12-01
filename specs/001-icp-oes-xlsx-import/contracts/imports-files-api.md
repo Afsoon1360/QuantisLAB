@@ -3,7 +3,9 @@
 **Feature**: `specs/001-icp-oes-xlsx-import` | **پیاده‌سازی**: `backend/apps/imports/api/`
 
 همهٔ مسیرها نیازمند احراز هویت‌اند (`IsAuthenticated`). پاسخ‌های بدون ورود: `401`/`403`.
-مسیرها در `config/urls.py` با پیشوند `api/imports/` قرار می‌گیرند (اتصال هنوز مسدود است؛ در حالت آفلاین `config/urls_offline.py` همین پیشوند را سرو می‌کند).
+مسیرها در `config/urls.py` با پیشوند `api/imports/` وصل شده‌اند؛ `config/urls_offline.py` همین پیشوند را برای اجرای آفلاین سرو می‌کند.
+
+هر تغییر وضعیت پردازش (`FILE_UPLOADED → PARSED` یا `→ PARSE_FAILED`) به‌صورت append-only در `AuditEvent` با نوع `status_changed` و فیلدهای `from_status`، `to_status`، `reason` و کاربر ثبت می‌شود.
 
 ## POST `/api/imports/files`
 
@@ -36,7 +38,7 @@
 | کد | HTTP | `code` |
 |---|---|---|
 | فایل ارسال نشده | 400 | `no_file` |
-| نوع/حجم/نسبت فشرده‌سازی نامعتبر | 400 | `not_xlsx` / `too_large` / `suspicious_compression` |
+| نوع/حجم/نسبت فشرده‌سازی نامعتبر | 400 | `not_xlsx` / `file_too_large` / `archive_too_large` / `suspicious_compression` |
 | همان بایت‌ها قبلاً ثبت شده | 409 | `duplicate_file` (همراه `existing_id`, `existing_uploaded_at`, `hint`) |
 | XLSX قابل خواندن نیست | 422 | `parse_failed` |
 | سقف ساختاری رد شد | 422 | `parse_limit_exceeded` |
@@ -69,9 +71,24 @@
 
 **خطاها**: `404 not_found`.
 
+## صفحه‌بندی پیش‌نمایش (از ویژگی `000-foundation-hardening`)
+
+پارامترهای اختیاری: `page` (پیش‌فرض ۱) و `page_size` (پیش‌فرض ۱۰۰، سقف ۵۰۰).
+بلوک `pagination` در پاسخ:
+
+```json
+"pagination": {"page": 1, "page_size": 100, "total_readings": 600,
+               "total_pages": 6, "has_next": true, "has_previous": false}
+```
+
+- `value_state_counts` و `element_counts` روی **کل فایل** با `COUNT` در دیتابیس حساب می‌شوند، نه فقط ردیف‌های صفحه.
+- `readings` فقط ردیف‌های صفحهٔ جاری را دارد؛ هیچ prefetch کل فایل انجام نمی‌شود.
+- `page` خارج از بازه → `404` با `code=page_out_of_range` و شمارش کل.
+
 ## تضمین‌های قرارداد
 
 1. هیچ فیلدی به نام `result`, `qc_status`, `corrected_value`, `factor` در پاسخ‌ها وجود ندارد و نباید اضافه شود.
 2. `source_cell` و `source_row` برای هر مقدار همیشه پر است.
 3. ترتیب `values` بر اساس `source_column` است تا نمای کلاینت با فایل یکی باشد.
-4. حداکثر ۵۰۰ ردیف در پیش‌نمایش و ۲۰۰ خطا در هر پاسخ برگردانده می‌شود.
+4. حداکثر `page_size` ردیف (سقف ۵۰۰) و ۲۰۰ خطا در هر پاسخ برگردانده می‌شود.
+5. یکتایی مقدار با قید `(reading, source_sheet, source_cell)` تضمین می‌شود؛ `wavelength_nm` قابل NULL است و در قید نیست.

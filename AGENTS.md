@@ -9,6 +9,7 @@ Project: internal organization-only web application for ICP-OES spreadsheet impo
 4. For each task select matching skill(s) from `.agents/skills/*/SKILL.md` and read that complete file. These are real Freebuff-discoverable skills.
 5. `.agents/roles/*.md` are role checklists; do not claim they are dynamically spawned subagents.
 6. Before file edits identify target acceptance cases (A01–A34). After edit run checks and report the evidence.
+7. **Standing owner rule (1 December 2026):** when every task of a plan in `specs/` is done and its checks pass, commit the whole codebase and push it to the project remote (`https://github.com/Afsoon1360/QuantisLAB.git`). Tasks blocked only by an owner/server-admin decision must be reported as such before pushing.
 
 ## Available specialist skills
 - `spec-workflow`: specification/plan/tasks

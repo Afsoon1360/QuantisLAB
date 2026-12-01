@@ -1,6 +1,7 @@
 from django.urls import path
 
-from .views import ImportFilePreviewView, ImportFileUploadView
+from .preview import ImportFilePreviewView
+from .upload import ImportFileUploadView
 
 urlpatterns = [
     path("files", ImportFileUploadView.as_view(), name="imports-file-upload"),

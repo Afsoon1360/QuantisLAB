@@ -120,8 +120,11 @@ class MeasuredValue(models.Model):
     class Meta:
         ordering = ("reading", "source_column")
         constraints = [
+            # wavelength_nm is nullable, and PostgreSQL treats NULLs as distinct in a
+            # UNIQUE constraint, so the previous tuple did not enforce uniqueness.
+            # Uniqueness is therefore stated on columns that are always populated.
             models.UniqueConstraint(
-                fields=("reading", "source_sheet", "source_cell", "element", "wavelength_nm", "unit"),
+                fields=("reading", "source_sheet", "source_cell"),
                 name="uniq_value_per_source_cell",
             )
         ]
@@ -149,3 +152,44 @@ class ParseIssue(models.Model):
 
     def __str__(self) -> str:
         return f"{self.severity}: {self.code} ({self.sheet})"
+
+
+class AuditEvent(models.Model):
+    """Append-only record of who touched which raw file and when.
+
+    There is deliberately no update or delete path: the admin registers the model
+    read-only, and the API never exposes a write endpoint for it. ``source_file``
+    is SET_NULL so a deleted file cannot erase the audit trail; the SHA-256 keeps
+    the reference meaningful.
+    """
+
+    class Action(models.TextChoices):
+        FILE_UPLOADED = "file_uploaded", "بارگذاری فایل"
+        FILE_VIEWED = "file_viewed", "مشاهدهٔ پیش‌نمایش"
+        STATUS_CHANGED = "status_changed", "تغییر وضعیت پردازش"
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    action = models.CharField(max_length=32, choices=Action.choices)
+    source_file = models.ForeignKey(
+        UploadedFile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_events",
+    )
+    file_sha256 = models.CharField(max_length=64, blank=True, default="")
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        indexes = [models.Index(fields=("action", "created_at"))]
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.file_sha256[:12]} by {self.actor_id}"

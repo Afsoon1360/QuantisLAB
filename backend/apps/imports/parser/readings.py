@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from .constants import DEVICE_FIELD_LABELS, MIN_HEADER_CELLS, PARSER_VERSION
-from .headers import HeaderInfo, parse_header
+from .header_map import HeaderInfo, parse_header
 from .sheets import rows_from_worksheet
 from .values import EMPTY, MEASUREMENT_STATES, classify_value
 

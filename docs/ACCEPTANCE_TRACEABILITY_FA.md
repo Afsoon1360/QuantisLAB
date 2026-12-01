@@ -1,9 +1,11 @@
 # ماتریس رهگیری آزمون‌های پذیرش A01–A34
 
-**وضعیت فعلی:** شش آزمون سطح ورود/پارسر (**A01، A02، A03، A07، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند.
+**وضعیت فعلی (به‌روزرسانی ۱ دسامبر ۲۰۲۶):** شش آزمون سطح ورود/پارسر (**A01، A02، A03، A07، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **60 passed**.
+
+**محدودهٔ این به‌روزرسانی:** پلن `specs/001-icp-oes-xlsx-import` کامل اجرا شد؛ تست‌های امنیتی آپلود، مجوز ناشناس، قرارداد پاسخ پیش‌نمایش و صفحهٔ RTL پیش‌نمایش اضافه شدند. هیچ آزمون جدیدی برای QC/تصحیح/گزارش اجرا نشده است.
 **ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
 
-> **محیط اجرای تست‌ها:** چون `config/settings.py` به راز `backend.env` نیاز دارد و آن فایل برای حساب ساخت ناخوانا است، اجرای Django با ماژول `backend/config/settings_offline.py` (SQLite در حافظه، بدون هیچ رازی) انجام شد. این ماژول فقط ابزار راستی‌آزمایی محلی است و در `config/settings.py`/`wsgi.py` استفاده نمی‌شود. اتصال واقعی (ثبت `apps.imports` در `INSTALLED_APPS` و `include` در `config/urls.py`) هنوز انجام نشده و فایل‌ها فقط‌خواندنی‌اند.
+> **محیط اجرای تست‌ها:** دسترسی به `backend.env` و فایل‌های `config/settings.py` و `config/urls.py` باز شد. `apps.imports` اکنون در `INSTALLED_APPS` و `api/imports/` در `config/urls.py` ثبت شده و مجموعهٔ تست روی PostgreSQL توسعه (`quantislab`) و دیتابیس تست `test_quantislab` اجرا می‌شود. `backend/config/settings_offline.py` (SQLite در حافظه) فقط به‌عنوان مسیر پشتیبان بدون راز باقی مانده و در تنظیمات اصلی استفاده نمی‌شود.
 
 نام برش‌ها مطابق `docs/PHASE_1_ROADMAP_FA.md`: S1 زیرساخت، S2 آپلود، S3 پارسر، S4 نوع ردیف/نگاشت، S5 پیش‌نمایش، S6 قواعد نسخه‌دار، S7 موتور، S8 گزارش. `P2` = فاز ۲ (پذیرش/پروژه)، `OPS` = بهره‌برداری.
 
@@ -13,12 +15,12 @@
 
 | آزمون | سناریو (خلاصه سند) | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
-| A01 | ورود `source.xlsx`؛ ۹ شیت شناخته شوند و شیت خالی مشکل نسازد | S3 (+S2) | `backend/tests/parser/test_nine_sheets.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+| A01 | ورود `source.xlsx`؛ ۹ شیت شناخته شوند و شیت خالی مشکل نسازد | S3 (+S2) | `backend/tests/parser/test_nine_sheets.py` + `backend/tests/api/test_preview_payload.py` | **PASS (پارسر + پاسخ پیش‌نمایش، fixture ساختگی)** — صفحهٔ RTL پیش‌نمایش ساخته شد ولی با مرورگر بازبینی نشد |
 | A02 | سرستون تکراری/متفاوت؛ مقدار به عنصر، طول‌موج و واحد بخش درست وصل شود | S3 | `backend/tests/parser/test_repeated_headers.py` | **PASS (سطح پارسر، fixture ساختگی)** |
 | A03 | `ncs5` چند بار قرائت شده؛ هر بار با زمان و موقعیت مستقل حفظ شود | S3 | `backend/tests/parser/test_reference_material_repeats.py` | **PASS (سطح پارسر، fixture ساختگی)** |
 | A07 | شیت Internal Standards خالی؛ هیچ ادعای تصحیح IS نشود | S3 (+S7) | `backend/tests/parser/test_empty_internal_standards.py` | **PASS (سطح پارسر)** — بخش موتور تصحیح در S7 باقی است |
-| A12 | یک فایل دو بار بارگذاری شود؛ هشدار هش و جلوگیری از نتیجهٔ تکراری | S2 | `backend/tests/api/test_duplicate_hash.py` | **PASS** (۵ تست، SQLite آفلاین): آپلود اول ۲۰۱ و پارس‌شده، همان بایت‌ها با نام دیگر ۴۰۹ `duplicate_file` و تنها یک رکورد، `confirm_duplicate=true` رکورد دوم با `duplicate_of`، فایل غیر XLSX ۴۰۰ `not_xlsx`، کاربر ناشناس ۴۰۱/۴۰۳ |
-| A23 | متن، `<`، `>`، خانهٔ خالی، منفی؛ وضعیت معنایی حفظ و عدد ساختگی تولید نشود | S3 | `backend/tests/parser/test_value_states.py` | **PASS (سطح پارسر، fixture ساختگی)** |
+| A12 | یک فایل دو بار بارگذاری شود؛ هشدار هش و جلوگیری از نتیجهٔ تکراری | S2 | `backend/tests/api/test_duplicate_hash.py` + `backend/tests/api/test_upload_security.py` + `backend/tests/api/test_upload_permissions.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): آپلود اول ۲۰۱ و پارس‌شده، همان بایت‌ها با نام دیگر ۴۰۹ `duplicate_file` و تنها یک رکورد، `confirm_duplicate=true` رکورد دوم با `duplicate_of`؛ رد فایل جعلی/غیر XLSX/بزرگ‌تر از ۲۵ مگابایت/ZIP bomb پیش از هر نوشتن؛ پیام خطای بدون مسیر سرور؛ کاربر ناشناس ۴۰۱/۴۰۳ برای آپلود و پیش‌نمایش |
+| A23 | متن، `<`، `>`، خانهٔ خالی، منفی؛ وضعیت معنایی حفظ و عدد ساختگی تولید نشود | S3 | `backend/tests/parser/test_value_states.py` + `backend/tests/api/test_preview_payload.py` | **PASS (پارسر + پاسخ پیش‌نمایش، fixture ساختگی)** — برچسب فارسی هشت وضعیت در صفحهٔ پیش‌نمایش |
 
 ## ب) روش، QC و تصحیح
 

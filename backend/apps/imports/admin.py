@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import MeasuredValue, ParseIssue, RunReading, UploadedFile
+from .models import AuditEvent, MeasuredValue, ParseIssue, RunReading, UploadedFile
 
 
 class RunReadingInline(admin.TabularInline):
@@ -30,3 +30,26 @@ class MeasuredValueAdmin(admin.ModelAdmin):
 class ParseIssueAdmin(admin.ModelAdmin):
     list_display = ("severity", "code", "sheet", "cell", "message")
     list_filter = ("severity",)
+
+
+@admin.register(AuditEvent)
+class AuditEventAdmin(admin.ModelAdmin):
+    """Read-only: the audit trail is append-only and never edited from the panel."""
+
+    list_display = ("created_at", "action", "actor", "sha256_short", "source_file")
+    list_filter = ("action",)
+    search_fields = ("file_sha256",)
+    readonly_fields = ("actor", "action", "source_file", "file_sha256", "details", "created_at")
+
+    @admin.display(description="SHA-256")
+    def sha256_short(self, obj: AuditEvent) -> str:
+        return (obj.file_sha256 or "")[:12]
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None) -> bool:
+        return False

@@ -14,7 +14,7 @@
 - [ ] T005 مدل `QcRuleVersion` و `CorrectionRuleVersion` با `UniqueConstraint(rule_set, version_number)` در `backend/apps/rules/models.py`
 - [ ] T006 مدل `RuleApprovalEvent` (کاربر، زمان، اقدام، یادداشت) در `backend/apps/rules/models.py`
 - [ ] T007 مدل `ReferenceMaterial` و `ReferenceValue` (عنصر، مقدار، واحد، عدم‌قطعیت، بازهٔ اعتبار) در `backend/apps/rules/models.py`
-- [ ] T008 گارد تغییرناپذیری نسخهٔ مصوب در `save()` مدل‌ها (`backend/apps/rules/models.py`)
+- [ ] T008 گارد تغییرناپذیری نسخهٔ مصوب در لایهٔ برنامه (`save()`، `QuerySet.update()`, `delete()`) در `backend/apps/rules/models.py` — گارد سطح پایگاه‌داده در T030
 - [ ] T009 تولید migration با `makemigrations rules` و بازبینی قیدها
 - [ ] T010 سرویس `create_draft_from(version, actor)` در `backend/apps/rules/services.py`
 
@@ -52,9 +52,29 @@
 - [ ] T028 بازبینی کد برای نبود هر حد/درصد پیش‌فرض در `backend/apps/rules/`
 - [ ] T029 اجرای `pytest tests/rules -q --ds=config.settings_offline` و ثبت نتیجه
 
+## Phase 8 — اصلاحات بازبینی مالک (هر تست تسک ساخت دارد)
+
+> قاعده: تسک تست بدون تسک پیاده‌سازی مجاز نیست.
+
+- [ ] T030 [US2] گارد تغییرناپذیری نسخهٔ مصوب در سطح PostgreSQL (تریگر `BEFORE UPDATE OR DELETE` یا قید معادل) در مهاجرت `backend/apps/rules/migrations/`
+- [ ] T031 [P] [US2] تست گارد پایگاه‌داده: `UPDATE` خام روی نسخهٔ مصوب باید رد شود (`backend/tests/rules/test_db_immutability_guard.py`)
+- [ ] T032 [US2] `RuleApprovalEvent` فقط‌افزودنی: ممنوعیت update/delete در سرویس + `ModelAdmin` فقط‌خواندنی + تست `backend/tests/rules/test_approval_event_append_only.py`
+- [ ] T033 [US3] پیاده‌سازی `reject_version()` و `retire_version()` با ثبت رویداد (FR-009) در `backend/apps/rules/services.py` + تست `backend/tests/rules/test_reject_and_retire.py`
+- [ ] T034 [US4] پیاده‌سازی ذخیرهٔ طول‌موج مبنا در روش و تغییر آن فقط با دلیل و در نسخهٔ جدید (FR-006) — تست مرتبط: T024
+- [ ] T035 [US4] پیاده‌سازی تشخیص تعارض قواعد و توقف پیش از فعال‌سازی (FR-008) — تست مرتبط: T025
+- [ ] T036 [US4] پیاده‌سازی معیار نزدیک LOQ غلظت‌محور از نسخهٔ روش (A24) — تست مرتبط: T026
+- [ ] T037 [US4] پیاده‌سازی مسدودسازی انتشار وقتی QC خارج از حد است، بدون ضرب خودکار (A06) — تست مرتبط: T027
+- [ ] T038 [P] [US4] پیاده‌سازی فرم/سریالایزر محدود با whitelist فیلدها و رد فیلد ناشناخته (FR-010) + تست `backend/tests/rules/test_restricted_form_fields.py`
+- [ ] T039 [US1] افزودن `VersionPin(method_version, rule_version)` به اجرا/نتیجه (FR-011) + تست `backend/tests/rules/test_version_pinning.py`
+- [ ] T040 [US1] افزودن `is_hypothetical` به هر سه مدل نسخه + مهاجرت (FR-012) + تست `backend/tests/rules/test_hypothetical_versions.py` (فرضی نه `approved_auto` نه خروجی رسمی)
+- [ ] T041 [US2] اعمال اصل چشم دوم با `accounts.services.assert_second_eye` + مسیر override ادمین با دلیل اجباری و رویداد (FR-013/014) + تست `backend/tests/rules/test_second_eye_approval.py`
+- [ ] T042 اجرای `pytest tests/rules -q --ds=config.settings_offline` و ثبت نتیجه در `docs/ACCEPTANCE_TRACEABILITY_FA.md`
+
 ## Dependencies
 
-`T001–T010` → `T011–T014` → `T015–T017` → `T018–T020` → `T021–T024` → `T025–T029`
+`T001–T010` → `T011–T014` → `T015–T017` → `T018–T020` → `T021–T024` → `T025–T029` → `T030–T042`
+
+**وابستگی بیرونی جدید:** T041 به ویژگی `009-accounts-and-roles` (سرویس چشم دوم) وابسته است؛ ۰۰۹ پیش از ۰۰۴ اجرا می‌شود.
 
 ## Parallel Examples
 

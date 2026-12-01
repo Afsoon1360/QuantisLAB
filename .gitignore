@@ -18,6 +18,7 @@ frontend/dist/
 **/*.xlsm
 *.log
 # OS/editor
+.obsidian/
 .vscode/
 .idea/
 Thumbs.db

@@ -44,15 +44,20 @@ def safe_original_name(name: str) -> str:
     return re.sub(r"[\x00-\x1f]", "_", base)[:255]
 
 
-def validate_xlsx_bytes(data: bytes) -> None:
-    """Reject anything that is not a plausible, safely-sized XLSX payload."""
-    if not data:
-        raise UploadRejected("empty_file", "فایل خالی است.")
-    if len(data) > MAX_UPLOAD_BYTES:
+def check_declared_size(size: int | None) -> None:
+    """Reject an oversized upload from its declared size, before reading it."""
+    if size is not None and size > MAX_UPLOAD_BYTES:
         raise UploadRejected(
             "file_too_large",
             f"حجم فایل بیش از حد مجاز ({MAX_UPLOAD_BYTES // (1024 * 1024)} مگابایت) است.",
         )
+
+
+def validate_xlsx_bytes(data: bytes) -> None:
+    """Reject anything that is not a plausible, safely-sized XLSX payload."""
+    if not data:
+        raise UploadRejected("empty_file", "فایل خالی است.")
+    check_declared_size(len(data))
     if not data.startswith(XLSX_MAGIC):
         raise UploadRejected(
             "not_xlsx",

@@ -15,7 +15,7 @@
 - [ ] T005 مدل `ReceptionCounter(year, month, last_value)` با `UniqueConstraint(year, month)` در `backend/apps/samples/models.py`
 - [ ] T006 مهاجرت `makemigrations samples` و بازبینی قیدها
 - [ ] T007 سرویس `jalali_month(date)` با استفاده از کتابخانه (بدون محاسبهٔ دستی) در `backend/apps/samples/services/calendar.py`
-- [ ] T008 گروه‌های نقش `operator`, `expert`, `technical_manager`, `viewer` در `backend/apps/samples/permissions.py`
+- [ ] T008 استفاده از نقش‌های ویژگی ۰۰۹ (`backend/apps/accounts/roles.py`) در permission classes نمونه‌ها؛ بدون تعریف مجدد نقش
 
 ## Phase 3 — US1: شمارهٔ ماهانه بدون تکرار (P1)
 

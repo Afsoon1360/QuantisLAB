@@ -181,4 +181,110 @@
 
 **محدودیت:** فایل‌های `specs/README.md` و `.gitignore` برای این حساب فقط‌خواندنی‌اند، بنابراین فهرست در `specs/FEATURE_INDEX.md` نگه داشته می‌شود.
 
+---
+
+## ۱۰. سخت‌سازی پایه و ویژگی نقش‌ها (۲۸ نوامبر ۲۰۲۶)
+
+### کد تغییرکرده
+
+| فایل | تغییر |
+|---|---|
+| `backend/apps/imports/models.py` | قید یکتایی به `(reading, source_sheet, source_cell)`؛ مدل جدید `AuditEvent` |
+| `backend/apps/imports/migrations/0002_auditevent_and_more.py` | **جدید** (تولیدشده): ساخت `AuditEvent` + `RemoveConstraint`/`AddConstraint` |
+| `backend/apps/imports/api/views.py` | شمارش با `COUNT` روی کل فایل، صفحه‌بندی `page`/`page_size`، حذف `prefetch` کل فایل، ثبت حسابرسی در آپلود و مشاهده |
+| `backend/apps/imports/services/audit.py` | **جدید**: `record_audit(...)` فقط‌افزودنی |
+| `backend/apps/imports/admin.py` | `AuditEventAdmin` فقط‌خواندنی |
+| `backend/tests/imports/` | **جدید**: `test_measured_value_constraint.py` (۳)، `test_preview_pagination.py` (۴)، `test_endpoints_require_auth.py` (۲)، `test_audit_events.py` (۴) |
+
+### اسناد تغییرکرده
+
+`specs/000-foundation-hardening/` (spec, plan, tasks, checklists)، `specs/009-accounts-and-roles/` (spec, plan, tasks, checklists)، `specs/004-qc-and-rule-versioning/{spec,tasks}.md` (FR-011..014 و T030–T042)، `specs/007-sample-reception-numbering/{spec,plan,tasks}.md` (انتقال نقش‌ها به ۰۰۹)، `specs/FEATURE_INDEX.md`، `specs/001-icp-oes-xlsx-import/contracts/imports-files-api.md` (صفحه‌بندی و قید).
+
+### نتیجهٔ آزمون‌ها
+
+```
+pytest tests -q --ds=config.settings_offline  →  43 passed in 1.73s
+ruff check --select E4,E7,E9,F,B apps/imports tests  →  All checks passed
+manage.py check --settings=config.settings_offline  →  no issues
+manage.py check (config.settings واقعی)  →  PermissionError: backend.env  →  BLOCKED
+```
+
+هیچ commit/push در این نوبت انجام نشد (درخواست مالک).
+
 **پوشهٔ `.obsidian/`:** این پوشه (وضعیت ویرایشگر Obsidian، شامل `workspace.json`) فقط تنظیمات محلی است و نباید منتشر شود. در کامیت `90ed9ce` به‌اشتباه همراه شد و سپس با `git rm -r --cached .obsidian` از مخزن خارج شد (فایل‌ها روی دیسک باقی می‌مانند). چون `.gitignore` هم برای این حساب فقط‌خواندنی است، الگوی `.obsidian/` هنوز به آن اضافه نشده؛ پس از بازشدن ACL یک خط `.obsidian/` زیر بخش «OS/editor» اضافه کنید.
+
+---
+
+## ۱۱. اجرای کامل پلن ۰۰۱ و بازشدن ACL (۱ دسامبر ۲۰۲۶)
+
+### وضعیت پیش‌نیازها
+
+| پیش‌نیاز | وضعیت | شاهد |
+|---|---|---|
+| P1 commit اولیه | انجام‌شده | `bd8ed86` |
+| P2 دسترسی settings/رازها | **رفع شد** | `config/settings.py` و `config/urls.py` نوشتنی؛ `backend.env` خواندنی؛ `manage.py check` و `migrate` با `config.settings` |
+| P3 `EPERM` روی `frontend/dist` | **رفع شد** | `npm run build` موفق |
+| P4 محدودکردن PostgreSQL به loopback | **باز** | `netstat`: `0.0.0.0:5432` — نیازمند تأیید مدیر سرور |
+
+### اتصال واقعی app
+
+- `backend/config/settings.py`: افزودن `'apps.imports'` به `INSTALLED_APPS`.
+- `backend/config/urls.py`: `path('api/imports/', include('apps.imports.api.urls'))`.
+- مهاجرت‌ها روی PostgreSQL توسعه اعمال شد: `0001_initial`، `0002_auditevent_and_more`، `0003_alter_auditevent_action`.
+- دیتابیس تست: نقش برنامه `CREATEDB` ندارد، بنابراین `test_quantislab` یک‌بار با نقش ادمین ساخته شد و `pytest.ini` با `addopts = --reuse-db` تنظیم شد.
+
+### کد تغییرکرده یا اضافه‌شده
+
+| فایل | تغییر |
+|---|---|
+| `backend/apps/imports/api/upload.py` | **جدید**: endpoint آپلود؛ رد حجم اعلام‌شده پیش از خواندن بدنه؛ ثبت گذار وضعیت |
+| `backend/apps/imports/api/preview.py` | **جدید**: endpoint پیش‌نمایش (منتقل از `views.py`) |
+| `backend/apps/imports/api/views.py` | **حذف شد** (به دو ماژول بالا تفکیک شد) |
+| `backend/apps/imports/services/state.py` | **جدید**: `record_status_change(...)` فقط‌افزودنی برای FR-011 |
+| `backend/apps/imports/services/storage.py` | `check_declared_size(...)` برای رد زودهنگام حجم |
+| `backend/apps/imports/models.py` | `AuditEvent.Action.STATUS_CHANGED` |
+| `backend/apps/imports/migrations/0003_alter_auditevent_action.py` | **جدید** (تولیدشده) |
+| `backend/apps/imports/parser/headers.py` → `header_map.py` | تغییر نام مطابق T024؛ `readings.py` هم به‌روز شد |
+| `backend/tests/api/test_upload_security.py` | **جدید** (۷ تست) |
+| `backend/tests/api/test_upload_permissions.py` | **جدید** (۴ تست) |
+| `backend/tests/api/test_preview_payload.py` | **جدید** (۵ تست) |
+| `backend/pytest.ini` | `addopts = --reuse-db` + توضیح دیتابیس تست |
+| `frontend/src/services/imports.ts` | **جدید**: کلاینت تایپ‌دار + CSRF |
+| `frontend/src/pages/Import/ImportPage.tsx` | **جدید**: بارگذاری، خلاصهٔ ساختاری، جدول RTL با اسکرول افقی |
+| `frontend/src/App.tsx` | نمایش صفحهٔ Import به‌جای اسکلت |
+
+### اسناد به‌روزشده
+
+`specs/001-icp-oes-xlsx-import/tasks.md` (۳۵ تیک + T001 باز)، `specs/001-icp-oes-xlsx-import/contracts/imports-files-api.md` (اتصال واقعی، کد خطای `file_too_large`، رویداد `status_changed`)، `docs/ACCEPTANCE_TRACEABILITY_FA.md` (A01/A12/A23 با شواهد واقعی)، `specs/FEATURE_INDEX.md`.
+
+### نتیجهٔ آزمون‌ها (اجرای واقعی)
+
+```text
+cd backend && .venv/Scripts/python.exe -m pytest tests -q      →  60 passed in 6.97s   (PostgreSQL واقعی)
+.venv/Scripts/python.exe manage.py check                        →  no issues
+.venv/Scripts/python.exe -m ruff check --select E4,E7,E9,F,B apps/imports tests  →  All checks passed
+cd frontend && npm run build (tsc --noEmit + vite build)        →  ✓ built in 6.75s
+```
+
+### بازبینی امنیتی (T035)
+
+| مورد | وضعیت |
+|---|---|
+| نوع واقعی محتوا مستقل از پسوند + ZIP/نسبت فشرده‌سازی | PASS — `validate_xlsx_bytes` و تست‌های امنیتی |
+| حجم: رد پیش از خواندن بدنه | اصلاح شد — `check_declared_size(upload.size)` |
+| ذخیره خارج از مسیر استاتیک | PASS — `MEDIA_ROOT` = `C:\QuantisLAB_Runtime\private-files`، هیچ route استاتیکی برای آن نیست |
+| خطا بدون افشای مسیر/ردپا | PASS — تست `test_error_messages_do_not_leak_server_paths` |
+| پیش‌فرض بسته (بدون ورود ۴۰۱/۴۰۳) | PASS — `IsAuthenticated` سراسری + تست |
+| حسابرسی آپلود/مشاهده/گذار وضعیت | PASS — `AuditEvent` فقط‌افزودنی، ادمین فقط‌خواندنی |
+| **ریسک باقی‌مانده P2**: دو آپلود هم‌زمان با بایت یکسان می‌توانند دو رکورد بسازند | ثبت‌شده؛ رفع کامل با قید دیتابیس در ۰۰۲/۰۰۴ بررسی شود |
+| **ریسک باقی‌مانده P2**: هر کاربر واردشده می‌تواند پیش‌نمایش هر فایل را ببیند | نقش‌ها و دامنهٔ دسترسی در ویژگی ۰۰۹ تعیین می‌شود |
+
+### بازبینی نهایی (T036)
+
+- هیچ فیلد نتیجه/QC/ضریب در پاسخ‌ها نیست و تست `test_preview_payload` کلیدهای ممنوع را در کل JSON بررسی می‌کند.
+- مقادیر غیرعددی هرگز عدد ساختگی نمی‌گیرند (`value_state` اجباری)؛ مقادیر مرزی `<`/`>` مقدار مرز را با همان وضعیت نگه می‌دارند.
+- مهاجرت `0003` فقط `choices` فیلد `action` را تغییر می‌دهد (بدون تغییر داده) و برگشت‌پذیر است.
+- **تصمیم باز برای مسئول فنی:** ساختار واقعی ۹ شیت و معنا/کدهای `QC Status` تا دریافت فایل مجاز و مستند سازنده نامعلوم است؛ هیچ تفسیری در کد انجام نشده است.
+- صفحهٔ فرانت‌اند فقط با `build` بررسی شد و با مرورگر بازبینی نشده است.
+
+هیچ commit/push در این نوبت انجام نشد (بدون اجازهٔ صریح مالک).
