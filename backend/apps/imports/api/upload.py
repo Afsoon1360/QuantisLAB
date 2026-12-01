@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 
 from ..models import AuditEvent, UploadedFile
 from ..parser.readings import parse_workbook
+from .files import file_list_payload
 from ..services.audit import record_audit
 from ..services.persist import mark_parse_failed, persist_parse_result
 from ..services.state import record_status_change
@@ -40,10 +41,14 @@ def _truthy(value: object) -> bool:
 
 
 class ImportFileUploadView(APIView):
-    """POST /api/imports/files — store the raw file and parse its structure."""
+    """GET /api/imports/files — newest files; POST /api/imports/files — upload and parse."""
 
     permission_classes = (IsAuthenticated,)
     parser_classes = (MultiPartParser, FormParser)
+
+    def get(self, request):
+        """Structural file list; one URL serves the list and the upload by method."""
+        return Response(file_list_payload())
 
     def post(self, request):
         upload = request.FILES.get("file")

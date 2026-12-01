@@ -331,3 +331,48 @@ ruff --select E4,E7,E9,F,B apps/imports tests                  → All checks pa
 - تغییر نگاشت تأییدشده آن را به `draft` برمی‌گرداند و فایل را دوباره به `NEEDS_MAPPING` می‌برد؛ رویداد قبلی حفظ می‌شود.
 - **تصمیم باز برای مسئول فنی:** معنای ستون‌های نوع ردیف در فایل واقعی دستگاه تا دریافت فایل مجاز نامعلوم است؛ هیچ حدسی زده نشده و همه‌چیز `unknown` می‌ماند تا تصمیم ثبت‌شده.
 - رابط کاربری این پلن (طبق plan) در برش ۰۰۳ می‌آید؛ در این نوبت فقط API ساخته شد.
+
+## ۱۳. اجرای کامل پلن ۰۰۳ — پیش‌نمایش ساختاری RTL (۱ دسامبر ۲۰۲۶)
+
+### بک‌اند
+
+| مورد | توضیح |
+|---|---|
+| `UploadedFile.sheet_summary` | گزارش ۹ شیت (نام، حاضر/غایب، خالی/دارای داده، شمارش ردیف) در زمان پارس ذخیره می‌شود؛ مهاجرت `0005_uploadedfile_sheet_summary` |
+| `services/persist.py` | نوشتن `sheet_summary` در همان تراکنش پارس |
+| `api/preview.py` | کلید `sheets` به پاسخ پیش‌نمایش اضافه شد (`value_state_counts` و `issues` از قبل موجود بودند) |
+| `api/files.py` | `file_list_payload()` (فهرست ۲۰۰ فایل آخر با شمارش) و `ImportFileStatusHistoryView` (زنجیرهٔ وضعیت از `AuditEvent`) |
+| `api/upload.py` | `GET /api/imports/files` روی همان URL آپلود (تفکیک بر اساس متد) |
+| `api/urls.py` | مسیر `files/<int:pk>/status-history` |
+
+یادآوری: هیچ فیلد نتیجه/QC/ضریب در هیچ‌یک از پاسخ‌ها نیست و هر دو endpoint با `IsAuthenticated` محافظت می‌شوند.
+
+### فرانت‌اند (React 19 + Ant Design 6 RTL)
+
+- `src/api/imports.ts`: کلاینت تایپ‌شدهٔ API (آپلود، فهرست، پیش‌نمایش، تاریخچهٔ وضعیت، شناسه‌ها) با پیام خطای فارسی و بدون دادهٔ نمونه؛ `src/services/` و `src/pages/Import/` حذف شدند.
+- `src/components/RawDataBadge.tsx`: منبع واحد متن «مقدار خام، بدون اعتبار علمی؛ هیچ ارزیابی QC اعمال نشده است.» در دو حالت `Alert` و `Tag`.
+- `src/pages/imports/`: `ImportFileList` (آپلود + فهرست), `ImportPreview` (صفحهٔ اصلی), `SheetStatusCards` (۹ شیت), `ValueStateSummary` (توزیع هشت‌وضعیتی + عناصر), `ParseIssuesTable` (شیت/سلول/شدت), `FileStatusTimeline` (کاربر/زمان/علت), `ValuesTable` (اسکرول دو محور، سرستون چسبان، صفحه‌بندی کلاینتی) و `src/utils/format.ts` (اعداد و تاریخ فارسی).
+- `src/App.tsx`: مسیرهای `/imports` و `/imports/:id` با `react-router-dom`.
+- `main.tsx` از قبل `ConfigProvider direction="rtl"` و `fa_IR` داشت؛ `style.css` فونت محلی و `unicode-bidi: isolate` برای شناسه‌های لاتین را تثبیت می‌کند. هیچ منبع خارجی/CDN اضافه نشد.
+
+### نتیجهٔ اجرا
+
+```text
+manage.py migrate                                            → 0005 applied
+pytest tests -q                                              → 88 passed in 12.56s  (PostgreSQL)
+ruff check --select E4,E7,E9,F,B apps tests                   → All checks passed
+manage.py check                                               → no issues
+cd frontend && npm run build (tsc --noEmit + vite build)      → built in 7.42s
+```
+
+### بازبینی چشمی (fixture ساختگی، مرورگر واقعی)
+
+- `http://127.0.0.1:5173/imports`: فهرست فایل با وضعیت، شمارش‌ها، تعداد شیت‌های غایب؛ آپلود بدون خطای کنسول.
+- `http://127.0.0.1:5173/imports/1`: ۹ کارت شیت، توزیع ۳۶ مقدار (شامل `<0.01`، `>20`، `n.a.`، خانهٔ خالی و `-0.5` با وضعیت خودشان و متن خام)، ۳ نکتهٔ ساختاری، زنجیرهٔ دو گذار وضعیت، سه شناسهٔ نگاشت‌نشده و جدول مقادیر.
+- هیچ دکمهٔ «تأیید نتیجه»/«انتشار نتیجه» در DOM نیست (SC-003)؛ فقط «فهرست فایل‌ها»، «تازه‌سازی»، «کپی» و صفحه‌بندی.
+- خطای کنسول بعد از رفع ناسازگاری `unmapped` (رشته در برابر شیء): هیچ.
+
+### تصمیم‌های باز
+
+- معنای ستون نوع ردیف دستگاه (از ۰۰۲) هنوز تصمیم ثبت‌شدهٔ مسئول فنی ندارد؛ این صفحه فقط `unknown` را نشان می‌دهد.
+- صفحه‌بندی هنوز سمت API است (۵۰۰ ردیف در هر درخواست) به‌همراه صفحه‌بندی کلاینتی جدول؛ بارگذاری تدریجی نامحدود در برش ۰۰۶/۰۰۸ اگر لازم شد.

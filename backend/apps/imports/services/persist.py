@@ -73,7 +73,20 @@ def persist_parse_result(uploaded_file: UploadedFile, result: ParseResult) -> No
         else UploadedFile.ParseStatus.PARSED
     )
     uploaded_file.parse_finished_at = timezone.now()
-    uploaded_file.save(update_fields=["parse_status", "parse_finished_at"])
+    # Keep the sheet report with the file so the preview can show which of the nine
+    # expected sheets were present, empty or missing. This is structure, not a result.
+    uploaded_file.sheet_summary = [
+        {
+            "name": sheet.name,
+            "present": sheet.present,
+            "status": sheet.status,
+            "row_count": sheet.row_count,
+        }
+        for sheet in result.sheets
+    ]
+    uploaded_file.save(
+        update_fields=["parse_status", "parse_finished_at", "sheet_summary"]
+    )
 
 
 def mark_parse_failed(uploaded_file: UploadedFile, message: str) -> None:

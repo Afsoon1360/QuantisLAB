@@ -43,6 +43,9 @@ class UploadedFile(models.Model):
     parse_status = models.CharField(
         max_length=20, choices=ParseStatus.choices, default=ParseStatus.UPLOADED
     )
+    # Structural report of the nine expected sheets at parse time: name, present,
+    # status and row count. It is a description of the file, never a result.
+    sheet_summary = models.JSONField(default=list, blank=True)
     parse_finished_at = models.DateTimeField(null=True, blank=True)
     duplicate_of = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="duplicates"

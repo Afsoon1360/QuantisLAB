@@ -110,6 +110,7 @@ class ImportFilePreviewView(APIView):
                 "value_count": value_total,
                 "value_state_counts": state_counts,
                 "element_counts": element_counts,
+                "sheets": uploaded_file.sheet_summary,
                 "pagination": {
                     "page": page.number,
                     "page_size": page_size,
