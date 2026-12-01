@@ -37,7 +37,9 @@ def test_first_upload_is_stored_and_parsed(tmp_path, settings):
 
     assert response.status_code == 201, response.content
     payload = response.json()
-    assert payload["parse_status"] == UploadedFile.ParseStatus.PARSED
+    # The synthetic file carries raw sample ids, so it stops at NEEDS_MAPPING until an
+    # expert approves every identifier mapping (002 FR-003).
+    assert payload["parse_status"] == UploadedFile.ParseStatus.NEEDS_MAPPING
     assert payload["reading_count"] > 0
     assert len(payload["sha256"]) == 64
 

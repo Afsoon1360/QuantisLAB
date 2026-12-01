@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import AuditEvent, MeasuredValue, ParseIssue, RunReading, UploadedFile
+from .models import (
+    AuditEvent,
+    MappingEvent,
+    MeasuredValue,
+    ParseIssue,
+    RunReading,
+    Sample,
+    SampleIdMapping,
+    UploadedFile,
+)
 
 
 class RunReadingInline(admin.TabularInline):
@@ -30,6 +39,74 @@ class MeasuredValueAdmin(admin.ModelAdmin):
 class ParseIssueAdmin(admin.ModelAdmin):
     list_display = ("severity", "code", "sheet", "cell", "message")
     list_filter = ("severity",)
+
+
+@admin.register(Sample)
+class SampleAdmin(admin.ModelAdmin):
+    """Sample codes are entered by the laboratory; full reception arrives in 007."""
+
+    list_display = ("code", "project_code", "created_at")
+    search_fields = ("code", "project_code")
+
+
+@admin.register(SampleIdMapping)
+class SampleIdMappingAdmin(admin.ModelAdmin):
+    """Read-only: mappings must be created and approved through the service + API
+    so that every decision appends a MappingEvent."""
+
+    list_display = ("raw_text", "sample", "status", "source_file", "approved_by", "approved_at")
+    list_filter = ("status",)
+    search_fields = ("raw_text", "sample__code")
+    readonly_fields = (
+        "source_file",
+        "raw_text",
+        "sample",
+        "status",
+        "reason",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "approved_by",
+        "approved_at",
+    )
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None) -> bool:
+        return False
+
+
+@admin.register(MappingEvent)
+class MappingEventAdmin(admin.ModelAdmin):
+    """Read-only: the decision history is append-only."""
+
+    list_display = ("created_at", "target", "previous_value", "new_value", "actor")
+    list_filter = ("target",)
+    search_fields = ("previous_value", "new_value")
+    readonly_fields = (
+        "source_file",
+        "mapping",
+        "reading",
+        "target",
+        "previous_value",
+        "new_value",
+        "actor",
+        "reason",
+        "created_at",
+    )
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None) -> bool:
+        return False
 
 
 @admin.register(AuditEvent)

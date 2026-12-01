@@ -288,3 +288,46 @@ cd frontend && npm run build (tsc --noEmit + vite build)        →  ✓ built i
 - صفحهٔ فرانت‌اند فقط با `build` بررسی شد و با مرورگر بازبینی نشده است.
 
 هیچ commit/push در این نوبت انجام نشد (بدون اجازهٔ صریح مالک).
+
+---
+
+## ۱۲. اجرای کامل پلن ۰۰۲ — نگاشت شناسهٔ خام (۱ دسامبر ۲۰۲۶)
+
+### مدل‌ها و مهاجرت
+
+| مورد | توضیح |
+|---|---|
+| `Sample` | حداقلی: `code` یکتا + `project_code`؛ پذیرش کامل در ۰۰۷ |
+| `SampleIdMapping` | `(source_file, raw_text)` یکتا، وضعیت `draft`/`approved`، تأییدکننده/زمان/علت |
+| `MappingEvent` | فقط‌افزودنی؛ `save()` روی ردیف موجود و `delete()` خطا می‌دهند |
+| `UploadedFile` | `READY_FOR_QC` به وضعیت‌ها؛ `sha256`/`storage_path` تغییرناپذیر شدند |
+| `RunReading.kind` | نُه نوع؛ پیش‌فرض `unknown` |
+| مهاجرت | `0004_sample_alter_runreading_kind_and_more` (تولیدشده و اعمال‌شده) |
+
+### کد جدید
+
+- `backend/apps/imports/services/id_mapping.py`: `identifiers_for_file`, `get_or_create_mapping`, `approve_mapping`, `conflicts_for_file`, `unmapped_identifiers`, `is_ready_for_qc`, `refresh_file_status` — بدون هیچ منطق شباهت متنی.
+- `backend/apps/imports/services/row_kind.py`: `set_row_kind` با اعتبارسنجی نوع و ثبت رویداد.
+- `backend/apps/imports/api/mapping.py`: چهار endpoint شناسه/نگاشت/تأیید/نوع.
+- `backend/apps/imports/services/persist.py`: فایل با شناسهٔ خام مستقیماً `NEEDS_MAPPING` می‌شود.
+- `backend/apps/imports/parser/readings.py`: `ParseIssue(row_kind_unknown, info)` برای هر شیت.
+- ادمین: `Sample` قابل ثبت؛ `SampleIdMapping` و `MappingEvent` فقط‌خواندنی (تغییر فقط از سرویس تا رویداد ثبت شود).
+
+### تست‌های جدید (۲۳ تست)
+
+`backend/tests/imports/test_id_mapping.py` (۶)، `test_status_gate.py` (۴)، `test_unknown_kind_default.py` (۶)، `test_mapping_events.py` (۴)، `test_mapping_conflict.py` (۳) و helper `tests/fixtures/raw_identifiers.py`.
+
+### نتیجهٔ اجرا
+
+```text
+manage.py migrate                                              → 0004 applied
+pytest tests -q                                                → 83 passed in 12.18s  (PostgreSQL)
+ruff --select E4,E7,E9,F,B apps/imports tests                  → All checks passed
+```
+
+### بازبینی
+
+- هیچ مسیر تطبیق خودکار/فازی شناسه وجود ندارد (جست‌وجوی `difflib|fuzz|similarity|levenshtein` خالی است) و تست `test_raw_text_is_compared_exactly_and_never_fuzzily` تطبیق حساس به حروف را تأیید می‌کند.
+- تغییر نگاشت تأییدشده آن را به `draft` برمی‌گرداند و فایل را دوباره به `NEEDS_MAPPING` می‌برد؛ رویداد قبلی حفظ می‌شود.
+- **تصمیم باز برای مسئول فنی:** معنای ستون‌های نوع ردیف در فایل واقعی دستگاه تا دریافت فایل مجاز نامعلوم است؛ هیچ حدسی زده نشده و همه‌چیز `unknown` می‌ماند تا تصمیم ثبت‌شده.
+- رابط کاربری این پلن (طبق plan) در برش ۰۰۳ می‌آید؛ در این نوبت فقط API ساخته شد.

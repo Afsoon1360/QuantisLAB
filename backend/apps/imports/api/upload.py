@@ -162,7 +162,7 @@ class ImportFileUploadView(APIView):
         record_status_change(
             uploaded_file,
             from_status=UPLOADED,
-            to_status=PARSED,
+            to_status=uploaded_file.parse_status,
             actor=request.user,
             reason="structure_parsed",
             duplicate_of=previous.id if previous else None,

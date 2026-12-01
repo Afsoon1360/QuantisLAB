@@ -189,6 +189,20 @@ def parse_sheet_rows(sheet_name: str, rows: list[Row]) -> SheetParseResult:
             )
         )
 
+    if result.readings:
+        result.issues.append(
+            ParsedIssue(
+                severity=SEVERITY_INFO,
+                code="row_kind_unknown",
+                sheet=sheet_name,
+                cell="",
+                message=(
+                    "نوع ردیف از ستون صریح فایل تعیین نشد؛ همهٔ ردیف‌ها با نوع «نامشخص» ثبت "
+                    "شدند و تعیین نوع، تصمیم ثبت‌شدهٔ کارشناس است."
+                ),
+            )
+        )
+
     if block is None:
         result.issues.append(
             ParsedIssue(

@@ -64,7 +64,14 @@ def persist_parse_result(uploaded_file: UploadedFile, result: ParseResult) -> No
         ]
     )
 
-    uploaded_file.parse_status = UploadedFile.ParseStatus.PARSED
+    # A file whose rows carry raw sample ids cannot be evaluated before every id is
+    # mapped to an approved sample (002 FR-003); it stays in NEEDS_MAPPING.
+    has_identifiers = any(parsed.raw_sample_id for parsed in result.readings)
+    uploaded_file.parse_status = (
+        UploadedFile.ParseStatus.NEEDS_MAPPING
+        if has_identifiers
+        else UploadedFile.ParseStatus.PARSED
+    )
     uploaded_file.parse_finished_at = timezone.now()
     uploaded_file.save(update_fields=["parse_status", "parse_finished_at"])
 

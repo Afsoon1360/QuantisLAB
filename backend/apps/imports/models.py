@@ -11,7 +11,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 
-from .parser.constants import PARSER_VERSION
+from .parser.constants import KIND_LABELS, KIND_UNKNOWN, PARSER_VERSION, ROW_KINDS
 from .parser.values import (
     EMPTY,
     GREATER_THAN,
@@ -29,7 +29,11 @@ class UploadedFile(models.Model):
         UPLOADED = "FILE_UPLOADED", "بارگذاری شد"
         PARSED = "PARSED", "پارس شد"
         NEEDS_MAPPING = "NEEDS_MAPPING", "نیازمند نگاشت شناسه"
+        READY_FOR_QC = "READY_FOR_QC", "آمادهٔ ارزیابی"
         FAILED = "PARSE_FAILED", "خطای پارس"
+
+    # The raw bytes are the identity of the file: these two fields never change.
+    IMMUTABLE_FIELDS = ("sha256", "storage_path")
 
     original_filename = models.CharField(max_length=255)
     sha256 = models.CharField(max_length=64, db_index=True)
@@ -59,12 +63,26 @@ class UploadedFile(models.Model):
     def __str__(self) -> str:
         return f"{self.original_filename} ({self.sha256[:12]})"
 
+    def save(self, *args, **kwargs):
+        if self.pk:
+            stored = (
+                type(self)
+                .objects.filter(pk=self.pk)
+                .values(*self.IMMUTABLE_FIELDS)
+                .first()
+            )
+            if stored is not None:
+                for field in self.IMMUTABLE_FIELDS:
+                    if getattr(self, field) != stored[field]:
+                        raise ValueError(f"{field} is immutable for UploadedFile")
+        return super().save(*args, **kwargs)
+
 
 class RunReading(models.Model):
     """One instrument row. The run/instrument link is added in a later approved slice."""
 
-    KIND_UNKNOWN = "unknown"
-    KIND_CHOICES = [(KIND_UNKNOWN, "نامشخص")]
+    KIND_UNKNOWN = KIND_UNKNOWN
+    KIND_CHOICES = [(kind, KIND_LABELS[kind]) for kind in ROW_KINDS]
 
     source_file = models.ForeignKey(
         UploadedFile, on_delete=models.CASCADE, related_name="readings"
@@ -193,3 +211,134 @@ class AuditEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} {self.file_sha256[:12]} by {self.actor_id}"
+
+
+class Sample(models.Model):
+    """Minimal laboratory sample record used as a mapping target.
+
+    Full sample reception (origin, project, Jalali number) arrives in feature 007; this
+    slice only needs a stable, human-entered code.
+    """
+
+    code = models.CharField(max_length=64, unique=True)
+    project_code = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("code",)
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class SampleIdMapping(models.Model):
+    """Explicit, human-approved link from a raw instrument id to a laboratory sample.
+
+    Nothing here guesses: a mapping starts as ``draft`` and only an explicit approval
+    turns it into ``approved``. Re-pointing an approved mapping resets it to draft, so a
+    changed decision always needs a second approval (002 FR-002, FR-004, FR-008).
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "پیش‌نویس"
+        APPROVED = "approved", "تأییدشده"
+
+    source_file = models.ForeignKey(
+        UploadedFile, on_delete=models.CASCADE, related_name="mappings"
+    )
+    raw_text = models.CharField(max_length=255)
+    sample = models.ForeignKey(Sample, on_delete=models.PROTECT, related_name="mappings")
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.DRAFT
+    )
+    reason = models.CharField(max_length=500, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("source_file", "raw_text")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("source_file", "raw_text"),
+                name="uniq_mapping_per_file_raw",
+            )
+        ]
+        indexes = [models.Index(fields=("raw_text", "sample"))]
+
+    def __str__(self) -> str:
+        return f"{self.raw_text} -> {self.sample.code} ({self.status})"
+
+
+class MappingEvent(models.Model):
+    """Append-only record of every mapping or row-kind decision (002 FR-006)."""
+
+    TARGET_MAPPING = "mapping"
+    TARGET_ROW_KIND = "row_kind"
+    TARGET_CHOICES = [
+        (TARGET_MAPPING, "نگاشت شناسه"),
+        (TARGET_ROW_KIND, "نوع ردیف"),
+    ]
+
+    source_file = models.ForeignKey(
+        UploadedFile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="mapping_events",
+    )
+    mapping = models.ForeignKey(
+        SampleIdMapping,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="events",
+    )
+    reading = models.ForeignKey(
+        RunReading,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="kind_events",
+    )
+    target = models.CharField(max_length=20, choices=TARGET_CHOICES)
+    previous_value = models.CharField(max_length=255, blank=True, default="")
+    new_value = models.CharField(max_length=255, blank=True, default="")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    reason = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        indexes = [models.Index(fields=("target", "created_at"))]
+
+    def __str__(self) -> str:
+        return f"{self.target}: {self.previous_value} -> {self.new_value}"
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValueError("MappingEvent rows are append-only")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):  # pragma: no cover - defensive
+        raise ValueError("MappingEvent rows are append-only")
