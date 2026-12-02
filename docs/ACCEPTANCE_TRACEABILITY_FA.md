@@ -1,6 +1,6 @@
 # ماتریس رهگیری آزمون‌های پذیرش A01–A34
 
-**وضعیت فعلی (به‌روزرسانی ۲ دسامبر ۲۰۲۶):** هفت آزمون (**A01، A02، A03، A07، A11، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ **پایهٔ مجوز A34** (نقش/رد دسترسی/ثبت رویداد) نیز در پلن ۰۰۹ پاس شد. بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **128 passed**.
+**وضعیت فعلی (به‌روزرسانی ۲ دسامبر ۲۰۲۶، پس از پلن ۰۰۴):** سیزده آزمون تست خودکار پاس‌شده دارند: **A01، A02، A03، A04، A06، A07، A09، A11، A12، A23، A24، A26، A32** و **A34** (پایهٔ مجوز در ۰۰۹ + مسیر فعال‌سازی قاعده در ۰۰۴). **A30** بخش ذخیرهٔ حد نامعتبر پوشش دارد و بخش توقف موتور آن در ۰۰۵ است. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **202 passed**.
 
 **محدودهٔ این به‌روزرسانی:** پلن `specs/003-structural-preview-ui` نیز کامل اجرا شد؛ فهرست فایل‌ها، کارت ۹ شیت، توزیع `value_state`، جدول خطاهای ساختاری، زنجیرهٔ وضعیت با کاربر/زمان/علت، فهرست شناسه‌های نگاشت‌نشده و جدول مقادیر با اسکرول/صفحه‌بندی اضافه شدند و صفحه با fixture ساختگی در مرورگر بازبینی شد. هیچ آزمون جدیدی برای QC/تصحیح/گزارش اجرا نشده است.
 **ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
@@ -26,21 +26,21 @@
 
 | آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
-| A04 | مقدار مرجع QC موجود نیست؛ QC «نامشخص/در انتظار مرجع» و بدون ضریب خودکار | S6/S7 | `backend/tests/qc/test_missing_reference.py` | PLANNED / NOT RUN |
+| A04 | مقدار مرجع QC موجود نیست؛ QC «نامشخص/در انتظار مرجع» و بدون ضریب خودکار | S6/S7 | `backend/tests/rules/test_reference_missing.py` | PASS (سرویس مرجع؛ اعمال در موتور ۰۰۵) |
 | A05 | QC در محدودهٔ SOP؛ نتیجه صرفاً به‌خاطر قبولی QC ضرب نشود | S7 | `backend/tests/correction/test_accepted_qc_no_multiply.py` | PLANNED / NOT RUN |
-| A06 | QC خارج از حد؛ هشدار + جلوگیری از انتشار، بدون ضرب خودکار | S6/S7 | `backend/tests/qc/test_out_of_limit_blocks.py` | PLANNED / NOT RUN |
+| A06 | QC خارج از حد؛ هشدار + جلوگیری از انتشار، بدون ضرب خودکار | S6/S7 | `backend/tests/rules/test_out_of_limit_blocks.py` | PASS (مسدودسازی انتشار؛ اجرای موتور در ۰۰۵) |
 | A08 | روش بلنک را قبلاً در دستگاه اعمال کرده؛ تفریق دوباره رخ ندهد | S7 | `backend/tests/correction/test_no_double_blank.py` | PLANNED / NOT RUN |
-| A09 | دو طول‌موج برای یک عنصر؛ طول‌موج مبنا از روش، تغییر موردی فقط با دلیل | S6 (+S8) | `backend/tests/qc/test_wavelength_policy.py` | PLANNED / NOT RUN |
-| A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/qc/test_near_loq_criterion.py` | PLANNED / NOT RUN |
-| A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py` | PLANNED / NOT RUN |
+| A09 | دو طول‌موج برای یک عنصر؛ طول‌موج مبنا از روش، تغییر موردی فقط با دلیل | S6 (+S8) | `backend/tests/rules/test_wavelength_policy.py` | PASS |
+| A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/rules/test_near_loq_criterion.py` | PASS |
+| A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py` | PASS |
 | A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | PLANNED / NOT RUN |
 | A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | PLANNED / NOT RUN |
 | A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | PLANNED / NOT RUN |
-| A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | `backend/tests/correction/test_invalid_inputs_stop.py` | PLANNED / NOT RUN |
+| A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` (۰۰۵) | PARTIAL — حد صفر/منفی/واحد خالی رد می‌شود؛ توقف موتور در ۰۰۵ |
 | A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | PLANNED / NOT RUN |
-| A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PLANNED / NOT RUN |
+| A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PASS |
 | A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | PLANNED / NOT RUN |
-| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ مسیر فعال‌سازی قاعده: `backend/tests/security/test_rule_activation_permission.py` (۰۰۴) | PARTIAL — پایهٔ مجوز در ۰۰۹ پاس شد؛ مسیر فعال‌سازی قاعده هنوز ساخته نشده |
+| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py` | PASS |
 
 ## ج) نتایج و گزارش
 
@@ -121,6 +121,24 @@
 | کاربر غیرفعال | با نقش معتبر هم `403` می‌گیرد و علت `inactive_account` ثبت می‌شود |
 
 > این شواهد کاربران **ساختگی** تست هستند، نه حساب واقعی آزمایشگاه.
+
+### شواهد پلن ۰۰۴ (`specs/004-qc-and-rule-versioning`) — نسخه‌دارسازی و گردش تأیید
+
+| مورد | شاهد واقعی |
+|---|---|
+| پیش‌نویس مصرف نمی‌شود | `resolve_active_method` برای روش فقط‌پیش‌نویس `None` می‌دهد و `require_active_method` خطای `no_approved_method`؛ پس از تأیید همان نسخه resolve می‌شود |
+| تغییر حد بدون کد (A26) | نسخهٔ ۲ پیش‌نویس از نسخهٔ مصوب ساخته می‌شود، حد به ۱۰۵ تغییر و تأیید می‌شود؛ نسخهٔ ۱ همچنان `approved` با حد ۱۱۰ و رویداد تأیید خودش |
+| ویرایش درجا ممنوع | `save()` روی نسخهٔ مصوب، `QuerySet.update()`/`delete()` و تریگر PostgreSQL همه رد می‌کنند؛ API با ۴۰۹ و `hint` به `new-draft` پاسخ می‌دهد |
+| چشم دوم | تأیید توسط سازنده ۴۰۳ `second_eye_rejected` + `SecurityEvent`؛ ادمین بدون دلیل ۴۰۳ و با دلیل ۲۰۰ + رویداد `second_eye_override` |
+| مجوز (A34) | اپراتور روی `POST /api/rules/qc/{id}/approve` و `execution-mode` → ۴۰۳ و رویداد `permission_denied`؛ مسئول فنی → ۲۰۰ |
+| حالت اجرا | پیش‌فرض `off`؛ تغییر فقط روی روش مصوب؛ نسخهٔ فرضی با `approved_auto` هم از سرویس و هم از قید پایگاه‌داده رد می‌شود |
+| دادهٔ مرجع (A04) | عنصر بدون مقدار گواهی‌شده یا با مقدار منقضی → `reference_missing` و `auto_correction_allowed=False` |
+| معیار نزدیک LOQ (A24) | با غلظت ۰٫۱ و کف ۰٫۵ حد کف (۲۵) اعمال می‌شود، با غلظت ۲ حد عمومی (۱۵)؛ نبود حد کف → `criterion_missing` |
+| تعارض (A32) | دو مجموعهٔ قاعدهٔ متفاوت در یک دامنه → تأیید دوم ۴۰۹ `conflicting_rules`؛ نسخهٔ بالاتر همان مجموعه تعارض نیست |
+| سنجاق نسخه | `VersionPin` فقط نسخهٔ مصوب را می‌پذیرد؛ نسخهٔ پیش‌نویس `version_not_approved` |
+| هیچ حد پیش‌فرض | فیلدهای حد بدون `default`؛ قیدهای پایگاه‌داده حد صفر/منفی/واحد خالی/بازهٔ وارونه و `allow_extrapolation=True` را رد می‌کنند |
+
+> همهٔ نسخه‌های آزمون **فرضی** و با برچسب `HYPOTHETICAL APPROVED RULE - NOT LAB APPROVED` ساخته شده‌اند؛ هیچ حد یا روش واقعی آزمایشگاه در این برش ادعا نشده است.
 
 ## قواعد ثبت نتیجه
 

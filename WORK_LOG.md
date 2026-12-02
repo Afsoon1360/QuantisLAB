@@ -415,3 +415,43 @@ manage.py check                                                → no issues
 ### تصمیم باز
 
 - رابط کاربری مدیریت نقش‌ها (فرانت‌اند) در تسک‌های ۰۰۹ وجود ندارد؛ ادمین فعلاً از Django admin یا همان API استفاده می‌کند. اگر مالک بخواهد، صفحهٔ «کاربران و نقش‌ها» در برش بعدی افزوده می‌شود.
+
+## ۱۵. اجرای کامل پلن ۰۰۴ — نسخه‌دارسازی روش/QC/تصحیح و گردش تأیید (۲ دسامبر ۲۰۲۶)
+
+**دامنه**: تبدیل قواعد علمی به موجودیت‌های نسخه‌دار `draft → approved → retired` با تأیید مسئول فنی و اصل چشم دوم؛ پیش‌نیاز موتور Decimal در ۰۰۵.
+
+### بک‌اند (`backend/apps/rules/`)
+
+- `models.py`: `MethodVersion`, `MethodWavelength`, `QcRuleVersion`, `CorrectionRuleVersion`, `RuleApprovalEvent` (فقط‌افزودنی), `ReferenceMaterial`, `ReferenceValue`, `VersionPin`. هر نسخه `created_by`/`approved_by` جدا، `is_hypothetical` و `status` دارد.
+- گارد تغییرناپذیری در دو لایه: `VersionedRule.save()` فقط گذار `status`/`approved_*`/`retired_at`/`execution_mode` را روی نسخهٔ قفل‌شده می‌پذیرد و `QuerySet.update/delete` بسته است؛ تریگر PostgreSQL در مهاجرت `0002_locked_version_guard` همان قید را در سطح پایگاه‌داده اعمال می‌کند.
+- `services.py`: `create_method_draft`, `create_qc_rule_draft`, `create_correction_rule_draft`, `create_draft_from`, `update_draft`, `approve_version` (نقش فنی + چشم دوم + تعارض + قید), `reject_version`, `retire_version`, `set_execution_mode`, `resolve_active_version`/`require_active_method`, `base_wavelength`/`set_base_wavelength`, `detect_conflicts`/`assert_no_conflicts`, `criterion_limit`/`assert_within_rule`, `publication_allowed`, `reference_value_for`/`qc_reference_status`, `pin_versions`.
+- `permissions.py`: `IsTechnicalManager`/`CanManageRules`, `CanReadRules` — همه از ماتریس مجوز ۰۰۹، بدون تعریف مجدد نقش.
+- `api/`: `GET/POST /api/rules/methods`, `PATCH /api/rules/methods/{id}`, اکشن‌های `approve|reject|retire|new-draft|execution-mode|wavelengths`, مسیرهای `qc`, `corrections`, `reference-materials`, `events`. سریالایزرها فقط فیلدهای اعلام‌شده را می‌پذیرند و فیلد ناشناخته را رد می‌کنند.
+- قیدهای پایگاه‌داده: یکتایی `(code, version_number)` برای هر سه نوع، حد مثبت/مرتب، واحد اجباری، `allow_extrapolation = FALSE`، و `~(is_hypothetical AND execution_mode='approved_auto')`.
+- `admin.py`: `RuleApprovalEvent` فقط‌خواندنی.
+
+### آزمون‌ها (`backend/tests/rules/`, ۷۴ تست)
+
+`test_approval_flow`, `test_rule_versioning` (A26), `test_activation_permission` (A34), `test_reference_missing` (A04), `test_wavelength_policy` (A09), `test_conflicting_rules` (A32), `test_near_loq_criterion` (A24), `test_out_of_limit_blocks` (A06), `test_no_default_threshold`, `test_db_immutability_guard`, `test_approval_event_append_only`, `test_reject_and_retire`, `test_restricted_form_fields`, `test_version_pinning`, `test_hypothetical_versions`, `test_second_eye_approval`.
+
+### نتیجهٔ اجرا
+
+```text
+manage.py migrate rules                                        → 0001_initial، 0002_locked_version_guard applied
+pytest tests -q                                                → 202 passed in 36.74s  (PostgreSQL)
+pytest tests/rules -q --ds=config.settings_offline             → 70 passed, 4 skipped (تریگر PostgreSQL)
+ruff check --select E4,E7,E9,F,B apps tests                    → All checks passed
+manage.py check                                                → no issues
+```
+
+### تصمیم‌های ثبت‌شده
+
+1. **دامنهٔ تعارض** = `(method_version, qc_type, element, level_code, unit)` و نسخه‌های همان مجموعهٔ قاعده از آن کنار گذاشته می‌شوند؛ نسخهٔ بالاتر بازنگری جایگزین است (A26) نه تعارض (A32).
+2. **`execution_mode`** تنها ستونی است که روی نسخهٔ مصوب تغییر می‌کند و آن هم فقط با سرویس و رویداد `execution_mode_changed`؛ تریگر همین یک ستون را استثنا می‌کند.
+3. **رد تأیید** وضعیت را عوض نمی‌کند؛ فقط رویداد `rejected` ثبت می‌شود.
+4. `SecurityEvent`/`RuleApprovalEvent` بیرون از تراکنش نوشتن تأیید ثبت می‌شوند تا رد شدن تأیید، ردپای خودش را پاک نکند.
+
+### تصمیم‌های باز نیازمند مسئول فنی
+
+- هیچ حد، روش، طول‌موج یا مادهٔ مرجع واقعی در این برش ثبت نشد؛ همهٔ تست‌ها با نسخهٔ برچسب‌دار `HYPOTHETICAL APPROVED RULE - NOT LAB APPROVED` ساخته شده‌اند. مقداردهی واقعی پس از پاسخ Q1–Q9 و تأیید مسئول فنی انجام می‌شود.
+- رابط کاربری مدیریت قواعد در تسک‌های ۰۰۴ نبود؛ ادمین/مسئول فنی فعلاً از API استفاده می‌کند.

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "apps.accounts",
     "apps.imports",
+    "apps.rules",
 ]
 
 MIDDLEWARE = [

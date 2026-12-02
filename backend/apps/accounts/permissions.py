@@ -115,7 +115,11 @@ class CanUseImports(_CapabilityPermission):
         return super().has_permission(request, view)
 
 
+#: Public alias so other apps can build their own role checks on the same matrix.
+RoleCapabilityPermission = _CapabilityPermission
+
 __all__ = [
+    "RoleCapabilityPermission",
     "CanApproveVersion",
     "CanManageAccounts",
     "CanUseImports",
