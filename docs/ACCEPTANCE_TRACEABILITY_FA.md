@@ -27,28 +27,28 @@
 | آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
 | A04 | مقدار مرجع QC موجود نیست؛ QC «نامشخص/در انتظار مرجع» و بدون ضریب خودکار | S6/S7 | `backend/tests/rules/test_reference_missing.py` | PASS (سرویس مرجع؛ اعمال در موتور ۰۰۵) |
-| A05 | QC در محدودهٔ SOP؛ نتیجه صرفاً به‌خاطر قبولی QC ضرب نشود | S7 | `backend/tests/correction/test_accepted_qc_no_multiply.py` | PLANNED / NOT RUN |
+| A05 | QC در محدودهٔ SOP؛ نتیجه صرفاً به‌خاطر قبولی QC ضرب نشود | S7 | `backend/tests/correction/test_accepted_qc_no_multiply.py` | **PASS (موتور ۰۰۵)** — با QC قبول و قاعدهٔ مصوب در حالت `off`، مقدار رسمی برابر خام ماند؛ Proposed تهی |
 | A06 | QC خارج از حد؛ هشدار + جلوگیری از انتشار، بدون ضرب خودکار | S6/S7 | `backend/tests/rules/test_out_of_limit_blocks.py` | PASS (مسدودسازی انتشار؛ اجرای موتور در ۰۰۵) |
-| A08 | روش بلنک را قبلاً در دستگاه اعمال کرده؛ تفریق دوباره رخ ندهد | S7 | `backend/tests/correction/test_no_double_blank.py` | PLANNED / NOT RUN |
+| A08 | روش بلنک را قبلاً در دستگاه اعمال کرده؛ تفریق دوباره رخ ندهد | S7 | `backend/tests/correction/test_no_double_blank.py` | **PASS (موتور ۰۰۵)** — `double_blank_subtraction`؛ حالت نامعلوم دستگاه → `device_blank_state_unknown` و بازبینی |
 | A09 | دو طول‌موج برای یک عنصر؛ طول‌موج مبنا از روش، تغییر موردی فقط با دلیل | S6 (+S8) | `backend/tests/rules/test_wavelength_policy.py` | PASS |
 | A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/rules/test_near_loq_criterion.py` | PASS |
 | A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py` | PASS |
-| A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | PLANNED / NOT RUN |
-| A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | PLANNED / NOT RUN |
-| A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | PLANNED / NOT RUN |
-| A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` (۰۰۵) | PARTIAL — حد صفر/منفی/واحد خالی رد می‌شود؛ توقف موتور در ۰۰۵ |
-| A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | PLANNED / NOT RUN |
+| A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | **PASS (موتور ۰۰۵)** — با ضریب ۲ ثبت‌شده، مقدار رسمی ۸٫۰۰ ماند و اعمال ثبت‌شده `refused` است |
+| A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | **PASS (موتور ۰۰۵)** — «Proposed ۱۹٫۶۰» و «Official ۹٫۸۰» جدا ذخیره شدند |
+| A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | **PASS (موتور ۰۰۵)** — با شش گارد، ۸٫۰۰×۲=۱۶٫۰۰ و ردپای چهارگامی؛ بدون QC قبول → `needs_review` |
+| A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` | **PASS** — ذخیرهٔ حد نامعتبر رد می‌شود و موتور با مشاهدهٔ صفر (یا واحد ناسازگار) متوقف و `needs_review` ثبت می‌کند؛ هیچ عدد جایگزینی ساخته نشد |
+| A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | **PASS در سطح نتیجه (۰۰۵)** — نسخهٔ ۲ نتیجهٔ تازه ساخت و نتیجهٔ نسخهٔ ۱ ثابت ماند؛ بخش گزارش/PDF در ۰۰۶/۰۲۱ |
 | A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PASS |
-| A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | PLANNED / NOT RUN |
+| A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | **PASS (موتور ۰۰۵)** — درون‌یابی خطی داخل بازه؛ بیرون بازه `no_extrapolation` و یک کنترل `insufficient_controls` |
 | A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py` | PASS |
 
 ## ج) نتایج و گزارش
 
 | آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
-| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | PLANNED / NOT RUN |
+| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶ |
 | A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` + `test_status_gate.py` + `test_mapping_conflict.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): پیش از تأیید نگاشت پیش‌نویس می‌ماند و فایل در `NEEDS_MAPPING` است؛ پس از تأیید همهٔ شناسه‌ها فایل `READY_FOR_QC` می‌شود؛ هر تغییر رویداد جدا در `MappingEvent` دارد؛ تعارض بین دو فایل آشکار و بدون حل خودکار می‌ماند؛ تطبیق فقط متنی و حساس به حروف است |
-| A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | PLANNED / NOT RUN |
+| A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | **PARTIAL — بازتولید با fixture ساختگی پاس شد** (پردازش دوم: ۰ رکورد تازه و مقادیر یکسان)؛ PASS نهایی با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ |
 | A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py` | PLANNED / NOT RUN |
 | A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/results/test_result_versioning.py` | PLANNED / NOT RUN |
 | A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | PLANNED / NOT RUN |

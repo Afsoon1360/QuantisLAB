@@ -497,6 +497,47 @@ manage.py check                                                → no issues
 
 ---
 
+## ۱۸. اجرای کامل پلن ۰۰۵ — موتور Decimal، QC مستقل و گاردهای تصحیح (۲ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+اپ جدید `backend/apps/engine/` با پنج مدل `QcEvaluation`، `QcPairing`، `ResultValue`، `CorrectionApplication` و `CalculationTrace`؛ سرویس‌های `qc.py` (ارزیابی مستقل QC برای پنج نوع کنترل)، `qc_kinds.py` (فرمول‌های Recovery/Bias/MS/RPD/RSD)، `corrections.py` (پنج تبدیل مجاز)، `guards.py` (شش گارد `approved_auto`) و `pipeline.py` (پردازش فایل به نتیجهٔ نسخه‌دار).
+
+### تصمیم‌های اجرا
+
+1. **QC هرگز نتیجه نمی‌نویسد** — `evaluate_control` فقط `QcEvaluation` می‌سازد؛ پذیرش QC هیچ ضریبی تولید نمی‌کند (A05/A27).
+2. **حالت `off`/`preview`** — مقدار رسمی برابر خام؛ در `preview` فقط `proposed_value` ذخیره می‌شود (A28).
+3. **`approved_auto`** — بدون هر شش گارد اعمال نمی‌شود؛ رد شدن با کد دلیل در `CorrectionApplication` ثبت می‌شود (A29).
+4. **واحد در معیار درصدی** — مقایسهٔ واحد فقط برای معیار «غلظت مطلق» انجام می‌شود، وگرنه قاعدهٔ درصدی با واحد `%` هر بازیابی معتبر را رد می‌کرد.
+5. **معیار نزدیک LOQ** — زیر کف غلظت، حد کف روش به‌جای بازهٔ عمومی اعمال می‌شود (A24).
+6. **تکرارپذیری** — کلید یکتای `(measured_value, method_version)`؛ پردازش دوم رکورد تازه نمی‌سازد و مقدار را عوض نمی‌کند (A13 در سطح fixture).
+7. **نسخهٔ تازه، نتیجهٔ تازه** — روش/قاعدهٔ جدید نتیجهٔ جدید می‌سازد و نتیجهٔ قبلی دست‌نخورده می‌ماند (A31).
+8. **خارج از محدودهٔ خطی** — `retest_or_dilution_required` و حفظ مقدار خام؛ چرخهٔ کامل در ۰۱۶.
+
+### فایل‌های تغییریافته
+
+- `backend/apps/engine/` (۱۰ فایل + مهاجرت `0001_initial`)
+- `backend/config/settings.py` و `settings_offline.py` (ثبت اپ)
+- `backend/tests/{correction,qc,results}/` (۱۳ فایل تست) و `backend/tests/fixtures/engine_data.py`
+- `specs/005-…/tasks.md`، `specs/FEATURE_INDEX.md`، `docs/ACCEPTANCE_TRACEABILITY_FA.md`
+
+### چک‌ها (خروجی واقعی)
+
+```text
+pytest tests/correction tests/qc tests/results -q   → 28 passed
+pytest tests -q                                    → 230 passed
+pytest ... --ds=config.settings_offline            → 28 passed
+ruff check --select E4,E7,E9,F,B apps tests        → All checks passed
+manage.py check                                    → no issues
+```
+
+### موارد باز
+
+- A13 برای PASS نهایی به دادهٔ واقعی بی‌نام و امضای کارشناس نیاز دارد (پلن ۰۲۲).
+- حدود خطی/گزارش هنوز در دیتابیس نیست؛ فعلاً از طریق پارامتر `linear_upper` پلن ۰۱۵ مقدار می‌گیرد.
+
+---
+
 ## ۱۷. بازبینی همپوشانی پلن‌های ۰۱۰–۰۲۳ و ادغام تکراری‌ها (۲ دسامبر ۲۰۲۶)
 
 ### چه کاری انجام شد
