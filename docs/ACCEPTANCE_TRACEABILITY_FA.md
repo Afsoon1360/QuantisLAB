@@ -49,9 +49,9 @@
 | A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶ |
 | A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` + `test_status_gate.py` + `test_mapping_conflict.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): پیش از تأیید نگاشت پیش‌نویس می‌ماند و فایل در `NEEDS_MAPPING` است؛ پس از تأیید همهٔ شناسه‌ها فایل `READY_FOR_QC` می‌شود؛ هر تغییر رویداد جدا در `MappingEvent` دارد؛ تعارض بین دو فایل آشکار و بدون حل خودکار می‌ماند؛ تطبیق فقط متنی و حساس به حروف است |
 | A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | **PARTIAL — بازتولید با fixture ساختگی پاس شد** (پردازش دوم: ۰ رکورد تازه و مقادیر یکسان)؛ PASS نهایی با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ |
-| A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py` | PLANNED / NOT RUN |
-| A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/results/test_result_versioning.py` | PLANNED / NOT RUN |
-| A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | PLANNED / NOT RUN |
+| A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py`، `test_missing_value_blank.py` | **PASS در سطح ساختار (۰۰۶)** — ترتیب ۲۷ عنصر از قالب، واحد در سطر ۲، `Sample NO.`/`Lab. NO.`، سلول ناموجود خالی؛ قالب نهایی هنوز تأیید مسئول فنی ندارد (T024) و حدها از ۰۱۵ می‌آیند |
+| A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/reporting/test_result_versioning.py` | **PASS (۰۰۶)** — بدون دلیل رد می‌شود؛ با دلیل نسخهٔ ۲ (`draft`) ساخته و نسخهٔ ۱ دست‌نخورده می‌ماند؛ فقط نقش علمی تأیید می‌کند |
+| A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | **PASS (۰۰۶)** — شمارهٔ تلفن/کد ملی در خروجی مشتری حذف می‌شود، خروجی داخلی متن اصلی را نگه می‌دارد و قاعدهٔ جایگزینی قابل تنظیم است |
 
 ## د) پذیرش و پروژه (فاز ۲)
 

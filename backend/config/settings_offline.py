@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.imports",
     "apps.rules",
     "apps.engine",
+    "apps.reporting",
 ]
 
 MIDDLEWARE = [

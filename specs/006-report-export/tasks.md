@@ -2,49 +2,51 @@
 
 **Feature**: `specs/006-report-export` | **Tests**: درخواست‌شده | **A-cases**: A14, A19, A25, A31
 
+**وضعیت اجرا (۲ دسامبر ۲۰۲۶)**: ۲۳/۲۴ تسک انجام شد؛ تنها T024 (تأیید قالب گزارش توسط مسئول فنی) باز است. `pytest tests/reporting -q` → **۲۴ passed**؛ همان مجموعه با `--ds=config.settings_offline` → **۲۴ passed**؛ `ruff` پاس؛ `manage.py check` بدون مشکل؛ مهاجرت `reporting.0001_initial` اعمال شد.
+
 ## Phase 1 — Setup
 
-- [ ] T001 ایجاد اپ `backend/apps/reporting/` و افزودن به `INSTALLED_APPS`
-- [ ] T002 [P] ایجاد `backend/tests/reporting/__init__.py` و fixture نتیجهٔ تأییدشدهٔ ساختگی
-- [ ] T003 [P] ساخت قالب عناصر ۲۷گانه از سند در `backend/apps/reporting/templates_config.py` (ترتیب از داده، نه کد چاپ‌شده)
+- [x] T001 ایجاد اپ `backend/apps/reporting/` و افزودن به `INSTALLED_APPS`
+- [x] T002 [P] ایجاد `backend/tests/reporting/__init__.py` و fixture نتیجهٔ تأییدشدهٔ ساختگی
+- [x] T003 [P] ساخت قالب عناصر ۲۷گانه از سند در `backend/apps/reporting/templates_config.py` (ترتیب از داده، نه کد چاپ‌شده)
 
 ## Phase 2 — Foundational
 
-- [ ] T004 مدل `ResultSet`, `ResultVersion`, `ReportVersion`, `ExportTemplate`, `AnonymizationRule` در `backend/apps/reporting/models.py`
-- [ ] T005 گارد تغییرناپذیری نسخهٔ تأییدشده/گزارش منتشرشده در `save()` مدل‌ها
-- [ ] T006 مهاجرت `makemigrations reporting` و بازبینی
-- [ ] T007 سرویس `create_result_version(result, changes, reason, actor)` با دلیل اجباری در `backend/apps/reporting/services/review.py`
+- [x] T004 مدل `ResultSet`, `ResultVersion`, `ReportVersion`, `ExportTemplate`, `AnonymizationRule` در `backend/apps/reporting/models.py`
+- [x] T005 گارد تغییرناپذیری نسخهٔ تأییدشده/گزارش منتشرشده در `save()` مدل‌ها
+- [x] T006 مهاجرت `makemigrations reporting` و بازبینی
+- [x] T007 سرویس `create_result_version(result, changes, reason, actor)` با دلیل اجباری در `backend/apps/reporting/services/review.py`
 
 ## Phase 3 — US1: بازبینی و تأیید (P1)
 
-- [ ] T008 [P] [US1] تست A19 در `backend/tests/reporting/test_result_versioning.py`
-- [ ] T009 [US1] API `POST /api/results/{id}/versions` با اعتبارسنجی دلیل غیرخالی (`backend/apps/reporting/api/views.py`)
-- [ ] T010 [US1] ثبت نسخهٔ قبلی به‌صورت قابل بازیابی و نمایش تاریخچه
-- [ ] T011 [US1] مسدودسازی نتیجهٔ تأییدنشده در مسیر گزارش (`backend/apps/reporting/services/exporter.py`)
+- [x] T008 [P] [US1] تست A19 در `backend/tests/reporting/test_result_versioning.py`
+- [x] T009 [US1] API `POST /api/results/{id}/versions` با اعتبارسنجی دلیل غیرخالی (`backend/apps/reporting/api/views.py`)
+- [x] T010 [US1] ثبت نسخهٔ قبلی به‌صورت قابل بازیابی و نمایش تاریخچه
+- [x] T011 [US1] مسدودسازی نتیجهٔ تأییدنشده در مسیر گزارش (`backend/apps/reporting/services/exporter.py`)
 
 ## Phase 4 — US2: خروجی XLSX مشتری و داخلی (P1)
 
-- [ ] T012 [P] [US2] تست A14 در `backend/tests/reporting/test_xlsx_layout.py`
-- [ ] T013 [US2] سرویس `export_report(result_set, profile)` با `openpyxl` در `backend/apps/reporting/services/exporter.py`
-- [ ] T014 [US2] ذخیرهٔ فایل در مسیر خصوصی + هش SHA-256 در `backend/apps/reporting/services/storage.py`
-- [ ] T015 [US2] API `POST /api/reports` و `GET /api/reports/{id}/download` (فقط کاربر مجاز)
-- [ ] T016 [US2] حذف ستون‌های QC/ردپا/نام پرسنل از profile مشتری
+- [x] T012 [P] [US2] تست A14 در `backend/tests/reporting/test_xlsx_layout.py`
+- [x] T013 [US2] سرویس `export_report(result_set, profile)` با `openpyxl` در `backend/apps/reporting/services/exporter.py`
+- [x] T014 [US2] ذخیرهٔ فایل در مسیر خصوصی + هش SHA-256 در `backend/apps/reporting/services/storage.py`
+- [x] T015 [US2] API `POST /api/reports` و `GET /api/reports/{id}/download` (فقط کاربر مجاز)
+- [x] T016 [US2] حذف ستون‌های QC/ردپا/نام پرسنل از profile مشتری
 
 ## Phase 5 — US3: نسخه‌بندی گزارش (P2)
 
-- [ ] T017 [P] [US3] تست A31 در `backend/tests/reporting/test_report_immutability.py`
-- [ ] T018 [US3] شماره‌گذاری نسخهٔ گزارش و ارجاع به `ResultVersion` و `MethodVersion`
+- [x] T017 [P] [US3] تست A31 در `backend/tests/reporting/test_report_immutability.py`
+- [x] T018 [US3] شماره‌گذاری نسخهٔ گزارش و ارجاع به `ResultVersion` و `MethodVersion`
 
 ## Phase 6 — US4: بی‌نام‌سازی (P2)
 
-- [ ] T019 [P] [US4] تست A25 در `backend/tests/reporting/test_anonymization.py`
-- [ ] T020 [US4] سرویس `anonymize(notes, profile)` در `backend/apps/reporting/services/anonymize.py`
+- [x] T019 [P] [US4] تست A25 در `backend/tests/reporting/test_anonymization.py`
+- [x] T020 [US4] سرویس `anonymize(notes, profile)` در `backend/apps/reporting/services/anonymize.py`
 
 ## Phase 7 — Polish
 
-- [ ] T021 [P] تست مقدار ناموجود: سلول خالی، نه صفر (`backend/tests/reporting/test_missing_value_blank.py`)
-- [ ] T022 اجرای `pytest tests/reporting -q --ds=config.settings_offline` و ثبت نتیجه
-- [ ] T023 به‌روزرسانی `docs/ACCEPTANCE_TRACEABILITY_FA.md` برای A14/A19/A25/A31
+- [x] T021 [P] تست مقدار ناموجود: سلول خالی، نه صفر (`backend/tests/reporting/test_missing_value_blank.py`)
+- [x] T022 اجرای `pytest tests/reporting -q --ds=config.settings_offline` و ثبت نتیجه
+- [x] T023 به‌روزرسانی `docs/ACCEPTANCE_TRACEABILITY_FA.md` برای A14/A19/A25/A31
 - [ ] T024 تأیید قالب گزارش توسط مسئول فنی (پیش‌نیاز تحویل، خارج از کد)
 
 ## Dependencies

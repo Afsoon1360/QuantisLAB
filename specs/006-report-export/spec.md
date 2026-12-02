@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Draft
+**Status**: Implemented — ۲۳/۲۴ تسک؛ T024 (تأیید قالب گزارش) منتظر مسئول فنی
 
 **Input**: برش ۸ از `docs/PHASE_1_ROADMAP_FA.md`؛ آزمون‌های **A14, A19, A25, A31** و آمادگی **A13** با دادهٔ واقعی
 
