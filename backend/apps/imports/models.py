@@ -57,6 +57,15 @@ class UploadedFile(models.Model):
         on_delete=models.SET_NULL,
         related_name="+",
     )
+    # The instrument session this raw file belongs to (010). Existing files keep
+    # ``run = None``; nothing is guessed from the filename or the timestamps.
+    run = models.ForeignKey(
+        "labconfig.InstrumentRun",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="files",
+    )
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

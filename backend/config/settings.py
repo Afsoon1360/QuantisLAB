@@ -17,7 +17,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
     'rest_framework', 'corsheaders',
     'apps.accounts', 'apps.imports', 'apps.rules', 'apps.engine', 'apps.reporting',
-    'apps.samples',
+    'apps.samples', 'apps.labconfig',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
