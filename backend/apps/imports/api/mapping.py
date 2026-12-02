@@ -6,9 +6,10 @@ a sample: a mapping exists only because a person created and approved it.
 from __future__ import annotations
 
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.accounts.permissions import CanUseImports
 
 from ..models import RunReading, Sample, SampleIdMapping, UploadedFile
 from ..services.id_mapping import (
@@ -42,7 +43,7 @@ def _mapping_payload(mapping: SampleIdMapping) -> dict:
 class FileIdentifiersView(APIView):
     """GET /api/imports/files/{id}/identifiers — raw ids with counts and mapping state."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
 
     def get(self, request, pk: int):
         uploaded_file = _file(pk)
@@ -68,7 +69,7 @@ class FileIdentifiersView(APIView):
 class FileMappingCreateView(APIView):
     """POST /api/imports/files/{id}/mappings — create or re-point a draft mapping."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
 
     def post(self, request, pk: int):
         uploaded_file = _file(pk)
@@ -116,7 +117,7 @@ class FileMappingCreateView(APIView):
 class FileMappingApproveView(APIView):
     """POST /api/imports/files/{id}/mappings/{mapping_id}/approve — approve a draft."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
 
     def post(self, request, pk: int, mapping_id: int):
         uploaded_file = _file(pk)
@@ -150,7 +151,7 @@ class FileMappingApproveView(APIView):
 class ReadingKindView(APIView):
     """PATCH /api/imports/files/{id}/readings/{reading_id}/kind — set a row kind."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
 
     def patch(self, request, pk: int, reading_id: int):
         uploaded_file = _file(pk)

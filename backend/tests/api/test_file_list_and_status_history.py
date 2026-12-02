@@ -5,8 +5,9 @@ file, and no payload gains a result, QC verdict or correction field.
 """
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -32,7 +33,7 @@ RESULT_KEYS = {
 
 
 def _client(username: str = "viewer") -> APIClient:
-    user = get_user_model().objects.create_user(username, password="test-only-password")
+    user = make_user(username, password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

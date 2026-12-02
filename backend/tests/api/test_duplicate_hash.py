@@ -5,8 +5,9 @@ runtime secrets file is unreadable to the executing account.
 """
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -20,7 +21,7 @@ CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.shee
 
 
 def _authenticated_client() -> APIClient:
-    user = get_user_model().objects.create_user("tester", password="test-only-password")
+    user = make_user("tester", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

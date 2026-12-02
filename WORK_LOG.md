@@ -376,3 +376,42 @@ cd frontend && npm run build (tsc --noEmit + vite build)      → built in 7.42s
 
 - معنای ستون نوع ردیف دستگاه (از ۰۰۲) هنوز تصمیم ثبت‌شدهٔ مسئول فنی ندارد؛ این صفحه فقط `unknown` را نشان می‌دهد.
 - صفحه‌بندی هنوز سمت API است (۵۰۰ ردیف در هر درخواست) به‌همراه صفحه‌بندی کلاینتی جدول؛ بارگذاری تدریجی نامحدود در برش ۰۰۶/۰۰۸ اگر لازم شد.
+
+## ۱۴. اجرای کامل پلن ۰۰۹ — حساب‌ها، نقش‌ها و مجوزها (۲ دسامبر ۲۰۲۶)
+
+**دامنه**: سه نقش ثابت `operator` / `technical_manager` / `admin`، مجوز پیش‌فرض بسته، اصل چشم دوم با override ادمین، و رهگیری تغییر نقش‌ها — پیش‌نیاز پلن ۰۰۴.
+
+### بک‌اند
+
+- `backend/apps/accounts/roles.py`: منبع واحد نقش‌ها و ماتریس مجوز (`ROLE_CAPABILITIES`)؛ `ensure_roles_exist`, `roles_for_user`, `has_role`, `has_capability`, `is_admin`. گروه‌های ناشناخته هیچ دسترسی نمی‌دهند.
+- `backend/apps/accounts/models.py`: `RoleAssignmentEvent` (هدف، نقش، `granted`/`revoked`، عامل، زمان، دلیل) و `SecurityEvent` (رد دسترسی، `second_eye_override`، گاردها) — هر دو فقط‌افزودنی با snapshot نام کاربری تا حذف حساب، رد را پاک نکند.
+- `backend/apps/accounts/services.py`: `assert_second_eye`, `override_second_eye` (فقط ادمین + دلیل اجباری)، `assign_role`/`revoke_role`/`set_role` با گارد `last_admin_guard` و `self_role_change`، `record_security_event`.
+- `backend/apps/accounts/permissions.py`: `IsOperator`, `IsTechnicalManager`, `IsAdmin`, `CanApproveVersion`, `CanManageAccounts`, `CanUseImports` (خواندن = `import.view`، نوشتن = `import.upload`)؛ هر رد توسط کاربر شناخته‌شده یک `SecurityEvent` می‌سازد.
+- `backend/apps/accounts/api/`: `GET /api/accounts/me`، `GET /api/accounts/users` (فقط ادمین)، `POST /api/accounts/users/{id}/roles`.
+- مهاجرت‌ها: `accounts.0001_initial` و `accounts.0002_seed_roles` (سه گروه ثابت). `config/urls.py` و `config/urls_offline.py` مسیر `api/accounts/` را دارند.
+- **تغییر رفتار آگاهانه**: `apps/imports/api/{upload,preview,files,mapping}.py` از `IsAuthenticated` به `CanUseImports` منتقل شدند؛ ۱۲ فایل تست موجود با کاربر نقش‌دار (`tests/accounts/helpers.make_user`) بازنویسی شدند، چون «احراز هویت» دیگر به‌تنهایی مجوز نیست.
+
+### آزمون‌ها (`backend/tests/accounts/`, ۴۰ تست)
+
+`test_roles_default_deny`, `test_capability_matrix`, `test_second_eye`, `test_second_eye_override`, `test_role_assignment`, `test_last_admin_guard`, `test_user_list_visibility`, `test_inactive_user_denied`.
+
+### نتیجهٔ اجرا
+
+```text
+manage.py migrate accounts                                     → 0001_initial، 0002_seed_roles applied
+pytest tests -q                                                → 128 passed in 22.28s  (PostgreSQL)
+pytest tests/accounts -q --ds=config.settings_offline          → 40 passed in 0.82s
+ruff check --select E4,E7,E9,F,B apps tests                    → All checks passed
+manage.py check                                                → no issues
+```
+
+### تصمیم‌های ثبت‌شده
+
+1. `technical_manager` علاوه بر مجوز علمی، `import.upload` هم دارد تا تأیید نگاشت شناسه (۰۰۲) برای نقش علمی مسدود نشود؛ در ماتریس مجوز صریح ثبت شد.
+2. تغییر نقش خود برای همه (از جمله ادمین) ممنوع است؛ هم FR-007 (سلب نقش مدیر از خود) و هم سناریوی لبهٔ `technical_manager` را پوشش می‌دهد.
+3. درخواست ناشناس در `SecurityEvent` ثبت نمی‌شود (هویتی برای ثبت وجود ندارد و نوشتن بی‌کران ناشناس ریسک است)؛ هر تلاش کاربر شناخته‌شده ثبت می‌شود.
+4. `SecurityEvent` فقط متد/مسیر، شناسه‌های نقش و نقش‌های درخواست‌کننده را نگه می‌دارد؛ هیچ محتوا، نام شخص یا دادهٔ فایل ثبت نمی‌شود.
+
+### تصمیم باز
+
+- رابط کاربری مدیریت نقش‌ها (فرانت‌اند) در تسک‌های ۰۰۹ وجود ندارد؛ ادمین فعلاً از Django admin یا همان API استفاده می‌کند. اگر مالک بخواهد، صفحهٔ «کاربران و نقش‌ها» در برش بعدی افزوده می‌شود.

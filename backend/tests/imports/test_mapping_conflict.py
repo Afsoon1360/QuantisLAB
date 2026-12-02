@@ -1,8 +1,9 @@
 """FR-004 — the same raw id mapped to two different samples in two files is a conflict."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.imports.models import UploadedFile
@@ -14,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _client() -> APIClient:
-    user = get_user_model().objects.create_user("supervisor", password="test-only-password")
+    user = make_user("supervisor", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

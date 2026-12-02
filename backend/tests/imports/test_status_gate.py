@@ -1,8 +1,9 @@
 """FR-003 / SC-004 — a file does not reach QC evaluation while a mapping is open."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.imports.models import AuditEvent, SampleIdMapping, UploadedFile
@@ -14,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _client(user=None) -> APIClient:
-    account = user or get_user_model().objects.create_user("gate", password="test-only-password")
+    account = user or make_user("gate", password="test-only-password")
     client = APIClient()
     client.force_authenticate(account)
     return client

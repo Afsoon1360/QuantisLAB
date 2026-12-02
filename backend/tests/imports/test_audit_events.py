@@ -1,11 +1,12 @@
 """Every upload and every preview leaves one append-only audit row (spec 000 FR-007/008)."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import io
 import zipfile
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -20,7 +21,7 @@ URL = "/api/imports/files"
 
 
 def _client() -> tuple[APIClient, object]:
-    user = get_user_model().objects.create_user("auditor", password="test-only-password")
+    user = make_user("auditor", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client, user

@@ -5,8 +5,9 @@ The check walks the whole JSON payload, so a future field such as ``qc_status`` 
 """
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -65,7 +66,7 @@ NO_NUMBER_STATES = {"text", "empty", "parse_error"}
 
 
 def _client() -> APIClient:
-    user = get_user_model().objects.create_user("previewer", password="test-only-password")
+    user = make_user("previewer", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

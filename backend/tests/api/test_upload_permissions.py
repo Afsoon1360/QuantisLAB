@@ -1,8 +1,9 @@
 """FR-012 — upload and preview are closed to anonymous requests (T013)."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -42,7 +43,7 @@ def test_anonymous_preview_is_rejected():
 
 
 def test_authenticated_preview_of_an_unknown_file_is_404():
-    user = get_user_model().objects.create_user("viewer", password="test-only-password")
+    user = make_user("viewer", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
 
@@ -54,7 +55,7 @@ def test_authenticated_preview_of_an_unknown_file_is_404():
 
 def test_authenticated_preview_of_an_existing_file_is_allowed():
     stored = _stored_file()
-    user = get_user_model().objects.create_user("reader", password="test-only-password")
+    user = make_user("reader", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
 

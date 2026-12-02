@@ -1,8 +1,9 @@
 """FR-006 — every mapping change appends an immutable event with actor, time and reason."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.imports.models import MappingEvent, SampleIdMapping
@@ -13,7 +14,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _client(username: str) -> APIClient:
-    user = get_user_model().objects.create_user(username, password="test-only-password")
+    user = make_user(username, password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

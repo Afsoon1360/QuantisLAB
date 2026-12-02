@@ -1,8 +1,9 @@
 """FR-001 / FR-005 — a row called ``blk`` stays "نامشخص"; the kind is never guessed."""
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _client() -> APIClient:
-    user = get_user_model().objects.create_user("kindexpert", password="test-only-password")
+    user = make_user("kindexpert", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

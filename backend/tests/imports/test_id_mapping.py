@@ -6,8 +6,9 @@ sample. No fuzzy or automatic match exists: before approval the identifier stays
 """
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.imports.models import MappingEvent, SampleIdMapping, UploadedFile
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _client() -> APIClient:
-    user = get_user_model().objects.create_user("expert", password="test-only-password")
+    user = make_user("expert", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

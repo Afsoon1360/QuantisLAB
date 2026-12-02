@@ -12,9 +12,10 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.accounts.permissions import CanUseImports
 
 from ..models import AuditEvent, UploadedFile
 from ..parser.readings import parse_workbook
@@ -43,7 +44,7 @@ def _truthy(value: object) -> bool:
 class ImportFileUploadView(APIView):
     """GET /api/imports/files — newest files; POST /api/imports/files — upload and parse."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
     parser_classes = (MultiPartParser, FormParser)
 
     def get(self, request):

@@ -1,6 +1,6 @@
 # ماتریس رهگیری آزمون‌های پذیرش A01–A34
 
-**وضعیت فعلی (به‌روزرسانی ۱ دسامبر ۲۰۲۶):** هفت آزمون (**A01، A02، A03، A07، A11، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **88 passed**.
+**وضعیت فعلی (به‌روزرسانی ۲ دسامبر ۲۰۲۶):** هفت آزمون (**A01، A02، A03، A07، A11، A12، A23**) تست خودکار دارند و با اجرای واقعی پاس شده‌اند؛ **پایهٔ مجوز A34** (نقش/رد دسترسی/ثبت رویداد) نیز در پلن ۰۰۹ پاس شد. بقیهٔ ردیف‌ها هنوز `PLANNED / NOT RUN` هستند. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **128 passed**.
 
 **محدودهٔ این به‌روزرسانی:** پلن `specs/003-structural-preview-ui` نیز کامل اجرا شد؛ فهرست فایل‌ها، کارت ۹ شیت، توزیع `value_state`، جدول خطاهای ساختاری، زنجیرهٔ وضعیت با کاربر/زمان/علت، فهرست شناسه‌های نگاشت‌نشده و جدول مقادیر با اسکرول/صفحه‌بندی اضافه شدند و صفحه با fixture ساختگی در مرورگر بازبینی شد. هیچ آزمون جدیدی برای QC/تصحیح/گزارش اجرا نشده است.
 **ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
@@ -40,7 +40,7 @@
 | A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | PLANNED / NOT RUN |
 | A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PLANNED / NOT RUN |
 | A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | PLANNED / NOT RUN |
-| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | `backend/tests/security/test_rule_activation_permission.py` | PLANNED / NOT RUN |
+| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ مسیر فعال‌سازی قاعده: `backend/tests/security/test_rule_activation_permission.py` (۰۰۴) | PARTIAL — پایهٔ مجوز در ۰۰۹ پاس شد؛ مسیر فعال‌سازی قاعده هنوز ساخته نشده |
 
 ## ج) نتایج و گزارش
 
@@ -106,6 +106,21 @@
 > این شواهد با fixture **ساختگی** (`tests/fixtures/synthetic_workbook.py`) گرفته شده‌اند و به‌معنای تأیید هیچ نتیجهٔ آزمایشگاهی نیستند. `A13` (بازتولیدپذیری محاسباتی) هنوز `PLANNED / NOT RUN` است؛ این برش هیچ محاسبه‌ای ندارد.
 
 ---
+
+### شواهد پلن ۰۰۹ (`specs/009-accounts-and-roles`) — پایهٔ مجوز
+
+| مورد | شاهد واقعی |
+|---|---|
+| default deny | کاربر بدون نقش روی `GET /api/imports/files` → `403` و `POST` هم پیش از خواندن بدنه `403` می‌شود؛ پس از اعطای `operator` همان درخواست `200` است |
+| ثبت تلاش غیرمجاز | `SecurityEvent` با `action=permission_denied`، `actor_username` و `resource="GET /api/imports/files"`؛ بدون بار داده یا نام شخص |
+| ماتریس نقش | `operator` = `import.view`+`import.upload`؛ `technical_manager` = همان + `rules.approve`+`results.approve`؛ `admin` = همه + `accounts.manage` |
+| اصل چشم دوم | `assert_second_eye` برای سازنده → `second_eye_rejected` + رویداد؛ برای کاربر دیگر بی‌خطا |
+| نقض با دلیل | مدیر با دلیل `reason` → رویداد `second_eye_override`؛ بدون دلیل/با نقش غیرمدیر → رد + رویداد |
+| تغییر نقش | اعطا/سلب فقط توسط ادمین، هر تغییر یک `RoleAssignmentEvent` با کاربر، زمان و دلیل؛ تلاش غیرمجاز `403` + رویداد |
+| گاردها | آخرین مدیر فعال قابل سلب نیست (`last_admin_guard`)، تغییر نقش خود ممنوع (`self_role_change_rejected`) |
+| کاربر غیرفعال | با نقش معتبر هم `403` می‌گیرد و علت `inactive_account` ثبت می‌شود |
+
+> این شواهد کاربران **ساختگی** تست هستند، نه حساب واقعی آزمایشگاه.
 
 ## قواعد ثبت نتیجه
 

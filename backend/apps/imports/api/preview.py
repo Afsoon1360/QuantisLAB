@@ -9,9 +9,10 @@ from __future__ import annotations
 from django.core.paginator import EmptyPage, Paginator
 from django.db.models import Count
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.accounts.permissions import CanUseImports
 
 from ..models import AuditEvent, MeasuredValue, RunReading, UploadedFile
 from ..services.audit import record_audit
@@ -39,7 +40,7 @@ def _positive_int(value: object, default: int, *, maximum: int | None = None) ->
 class ImportFilePreviewView(APIView):
     """GET /api/imports/files/{id}/preview — structural preview, no scientific result."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (CanUseImports,)
 
     def get(self, request, pk: int):
         uploaded_file = UploadedFile.objects.filter(pk=pk).first()

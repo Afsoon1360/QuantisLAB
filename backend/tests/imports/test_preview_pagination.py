@@ -5,8 +5,9 @@ the 001 tests, and this test is about how the preview endpoint queries the data.
 """
 from __future__ import annotations
 
+from ..accounts.helpers import make_user
+
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.imports.models import MeasuredValue, RunReading, UploadedFile
@@ -18,7 +19,7 @@ VALUES_PER_READING = 2
 
 
 def _client() -> APIClient:
-    user = get_user_model().objects.create_user("viewer", password="test-only-password")
+    user = make_user("viewer", password="test-only-password")
     client = APIClient()
     client.force_authenticate(user)
     return client

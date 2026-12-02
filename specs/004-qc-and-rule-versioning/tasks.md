@@ -6,7 +6,7 @@
 
 - [ ] T001 ایجاد اپ `backend/apps/rules/` (`apps.py`, `__init__.py`) و افزودن به `INSTALLED_APPS` (نیازمند رفع ACL `config/settings.py`)
 - [ ] T002 [P] ایجاد `backend/tests/rules/__init__.py` و fixture نسخهٔ «فرضی مصوب» با برچسب `HYPOTHETICAL APPROVED RULE - NOT LAB APPROVED` در `backend/tests/fixtures/hypothetical_rules.py`
-- [ ] T003 [P] تعریف گروه و مجوز `technical_manager` در `backend/apps/rules/permissions.py`
+- [ ] T003 [P] مصرف نقش `technical_manager` از منبع واحد `backend/apps/accounts/roles.py` و `apps.accounts.permissions.CanApproveVersion` در `backend/apps/rules/permissions.py` (تعریف مجدد نقش ممنوع — تکمیل‌شده در ۰۰۹)
 
 ## Phase 2 — Foundational
 
