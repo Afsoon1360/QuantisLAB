@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Draft
+**Status**: Implemented — ۲۳/۲۳ تسک (A15 فقط روی PostgreSQL قابل اجراست؛ A21 در بخش کنترل ویرایش)
 
 **Input**: فاز ۲ از `docs/IMPLEMENTATION_PLAN.md`؛ آزمون‌های **A15, A16, A17, A18, A21**
 
