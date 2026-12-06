@@ -11,6 +11,7 @@ from .views import (
     ReferenceMaterialListView,
     ReferenceValueCreateView,
     RuleEventListView,
+    RulePreviewView,
 )
 
 urlpatterns = [
@@ -35,5 +36,6 @@ urlpatterns = [
         ReferenceValueCreateView.as_view(),
         name="rules-reference-value-create",
     ),
+    path("preview", RulePreviewView.as_view(), name="rules-preview"),
     path("events", RuleEventListView.as_view(), name="rules-event-list"),
 ]

@@ -17,6 +17,7 @@ from ..models import (
     RuleApprovalEvent,
 )
 from ..permissions import CanManageRules, CanReadRules
+from .preview import preview_rule
 from .serializers import (
     ApprovalSerializer,
     CorrectionRuleDraftSerializer,
@@ -24,6 +25,7 @@ from .serializers import (
     MethodDraftSerializer,
     MethodPatchSerializer,
     NoteSerializer,
+    PreviewRequestSerializer,
     QcRuleDraftSerializer,
     ReferenceMaterialSerializer,
     ReferenceValueSerializer,
@@ -35,6 +37,9 @@ MAX_LIST = 200
 ERROR_STATUS = {
     "not_technical_manager": status.HTTP_403_FORBIDDEN,
     "not_found": status.HTTP_404_NOT_FOUND,
+    "unit_mismatch": status.HTTP_400_BAD_REQUEST,
+    "reference_zero": status.HTTP_400_BAD_REQUEST,
+    "missing_input": status.HTTP_400_BAD_REQUEST,
     "version_locked": status.HTTP_409_CONFLICT,
     "invalid_transition": status.HTTP_409_CONFLICT,
     "conflicting_rules": status.HTTP_409_CONFLICT,
@@ -481,6 +486,23 @@ class ReferenceValueCreateView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class RulePreviewView(APIView):
+    """POST /api/rules/preview — a numeric preview that writes nothing (012)."""
+
+    permission_classes = (CanReadRules,)
+
+    def post(self, request):
+        payload = _validated(PreviewRequestSerializer, request.data)
+        rule_id = payload.pop("rule_id")
+        rule = QcRuleVersion.objects.filter(pk=rule_id).first()
+        if rule is None:
+            return _not_found()
+        try:
+            return Response(preview_rule(rule, payload))
+        except services.RulesError as exc:
+            return _error(exc)
 
 
 class RuleEventListView(APIView):

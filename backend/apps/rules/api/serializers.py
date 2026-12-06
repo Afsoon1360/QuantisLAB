@@ -139,6 +139,49 @@ class ReferenceMaterialSerializer(StrictSerializer):
     note = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
 
+class PreviewRequestSerializer(StrictSerializer):
+    """Hypothetical inputs for one rule preview (012 T004).
+
+    Only a declared control kind selects an implemented formula; the client can never
+    send a formula string.
+    """
+
+    rule_id = serializers.IntegerField()
+    qc_kind = serializers.ChoiceField(
+        choices=["recovery", "blank", "matrix_spike", "duplicate", "rsd"]
+    )
+    unit = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    observed = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    reference = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    spiked = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    unspiked = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    added = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    first = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    second = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    readings = serializers.ListField(
+        child=serializers.DecimalField(max_digits=24, decimal_places=10),
+        required=False,
+        allow_empty=True,
+    )
+    concentration = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+
+
 class ReferenceValueSerializer(StrictSerializer):
     element = serializers.CharField(max_length=8)
     certified_value = serializers.DecimalField(max_digits=24, decimal_places=10)

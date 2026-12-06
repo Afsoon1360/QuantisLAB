@@ -1,6 +1,6 @@
 # ماتریس رهگیری آزمون‌های پذیرش A01–A34
 
-**وضعیت فعلی (به‌روزرسانی ۲ دسامبر ۲۰۲۶، پس از پلن ۰۰۴):** سیزده آزمون تست خودکار پاس‌شده دارند: **A01، A02، A03، A04، A06، A07، A09، A11، A12، A23، A24، A26، A32** و **A34** (پایهٔ مجوز در ۰۰۹ + مسیر فعال‌سازی قاعده در ۰۰۴). **A30** بخش ذخیرهٔ حد نامعتبر پوشش دارد و بخش توقف موتور آن در ۰۰۵ است. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **202 passed**.
+**وضعیت فعلی (به‌روزرسانی ۶ دسامبر ۲۰۲۶، پس از پلن ۰۱۲):** سیزده آزمون تست خودکار پاس‌شده دارند: **A01، A02، A03، A04، A06، A07، A09، A11، A12، A23، A24، A26، A32** و **A34** (پایهٔ مجوز در ۰۰۹ + مسیر فعال‌سازی قاعده در ۰۰۴ + مسیر کاربر در ۰۱۲). **A30** بخش ذخیرهٔ حد نامعتبر پوشش دارد و بخش توقف موتور آن در ۰۰۵ است. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **318 passed**.
 
 **محدودهٔ این به‌روزرسانی:** پلن `specs/003-structural-preview-ui` نیز کامل اجرا شد؛ فهرست فایل‌ها، کارت ۹ شیت، توزیع `value_state`، جدول خطاهای ساختاری، زنجیرهٔ وضعیت با کاربر/زمان/علت، فهرست شناسه‌های نگاشت‌نشده و جدول مقادیر با اسکرول/صفحه‌بندی اضافه شدند و صفحه با fixture ساختگی در مرورگر بازبینی شد. هیچ آزمون جدیدی برای QC/تصحیح/گزارش اجرا نشده است.
 **ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
@@ -32,15 +32,15 @@
 | A08 | روش بلنک را قبلاً در دستگاه اعمال کرده؛ تفریق دوباره رخ ندهد | S7 | `backend/tests/correction/test_no_double_blank.py` | **PASS (موتور ۰۰۵)** — `double_blank_subtraction`؛ حالت نامعلوم دستگاه → `device_blank_state_unknown` و بازبینی |
 | A09 | دو طول‌موج برای یک عنصر؛ طول‌موج مبنا از روش، تغییر موردی فقط با دلیل | S6 (+S8) | `backend/tests/rules/test_wavelength_policy.py` | PASS |
 | A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/rules/test_near_loq_criterion.py` | PASS |
-| A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py` | PASS |
+| A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py`؛ مسیر کاربر (۰۱۲): `frontend/src/pages/settings/RulesPage.tsx`, `MethodVersionForm.tsx`, `QcRuleTable.tsx` و `backend/tests/rules/test_rules_ui_access.py` | PASS (سرور)؛ مسیر UI فقط build/بازبینی، بدون تست مرورگر |
 | A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | **PASS (موتور ۰۰۵)** — با ضریب ۲ ثبت‌شده، مقدار رسمی ۸٫۰۰ ماند و اعمال ثبت‌شده `refused` است |
 | A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | **PASS (موتور ۰۰۵)** — «Proposed ۱۹٫۶۰» و «Official ۹٫۸۰» جدا ذخیره شدند |
 | A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | **PASS (موتور ۰۰۵)** — با شش گارد، ۸٫۰۰×۲=۱۶٫۰۰ و ردپای چهارگامی؛ بدون QC قبول → `needs_review` |
 | A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` | **PASS** — ذخیرهٔ حد نامعتبر رد می‌شود و موتور با مشاهدهٔ صفر (یا واحد ناسازگار) متوقف و `needs_review` ثبت می‌کند؛ هیچ عدد جایگزینی ساخته نشد |
 | A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | **PASS در سطح نتیجه (۰۰۵)** — نسخهٔ ۲ نتیجهٔ تازه ساخت و نتیجهٔ نسخهٔ ۱ ثابت ماند؛ بخش گزارش/PDF در ۰۰۶/۰۲۱ |
-| A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py` | PASS |
+| A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py`؛ پیش از تأیید در UI (۰۱۲): `test_preview_endpoint.py::test_preview_reports_a_conflict_in_the_same_domain` و `ApprovalModal` با دکمهٔ غیرفعال | PASS |
 | A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | **PASS (موتور ۰۰۵)** — درون‌یابی خطی داخل بازه؛ بیرون بازه `no_extrapolation` و یک کنترل `insufficient_controls` |
-| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py`؛ مسیر کاربر (۰۱۱): `backend/tests/accounts/test_login_flow.py` و منوی ساخته‌شده از `capabilities` در `AppShell.tsx` | PASS |
+| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py`؛ مسیر کاربر (۰۱۱): `backend/tests/accounts/test_login_flow.py` و منوی ساخته‌شده از `capabilities` در `AppShell.tsx`؛ پنل قواعد (۰۱۲): `backend/tests/rules/test_rules_ui_access.py` | PASS |
 
 ## ج) نتایج و گزارش
 
@@ -172,7 +172,7 @@
 |---|---|
 | ۰۱۰ | پیش‌نیاز A18/A21 (بدون A اختصاصی) |
 | ۰۱۱ | پایهٔ A34 (مسیر کاربر)، A20 (دارایی محلی) — شواهد در بخش پیشین ثبت شد |
-| ۰۱۲ | A04، A26، A32، A34 (از مسیر کاربر) |
+| ۰۱۲ | A04، A26، A32، A34 (از مسیر کاربر) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۳ | A19، A28، بخشی از A10، A34 |
 | ۰۱۴ | A14، A25 (نمایش/دانلود) |
 | ۰۱۵ | A10، A14، A23 (سیاست نمایش) |

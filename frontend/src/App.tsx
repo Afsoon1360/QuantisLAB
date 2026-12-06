@@ -5,11 +5,11 @@ import { AuthProvider } from './components/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import RequireCapability from './components/RequireCapability';
-import ComingSoon from './pages/ComingSoon';
 import LoginPage from './pages/Login';
 import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/ErrorPages';
 import ImportFileList from './pages/imports/ImportFileList';
 import ImportPreview from './pages/imports/ImportPreview';
+import RulesPage from './pages/settings/RulesPage';
 
 /**
  * Route map of the SPA (011 US1/US2).
@@ -33,8 +33,8 @@ export default function App() {
                 <Route
                   path="/rules"
                   element={
-                    <RequireCapability capability="rules.approve">
-                      <ComingSoon title="تنظیمات قواعد" plan="012" />
+                    <RequireCapability capability="import.view">
+                      <RulesPage />
                     </RequireCapability>
                   }
                 />
