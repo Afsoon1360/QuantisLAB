@@ -497,6 +497,67 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۶. اجرای پلن ۰۱۴ — داشبورد اول، روند QC و صفحهٔ گزارش (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **خلاصهٔ داشبورد** — `backend/apps/reporting/api/dashboard.py` با `GET /api/dashboard/summary/`: شش کارت «فایل‌های واردشده»، «خطای پارس»، «کدهای بی‌تطبیق»، «QC قبول»، «QC رد» و «موارد منتظر بررسی». همهٔ اعداد با `QuerySet.count()` روی دیتابیس محاسبه می‌شوند و هر کارت `href` فهرست مقصد خود را دارد.
+۲. **صف اقدام** — `GET /api/dashboard/pending/` سه صف می‌دهد (فایل بدون روش مصوب، فایل با نگاشت تأییدنشده، نتیجهٔ نیازمند بررسی) با سقف ۲۰ مورد و اعلام صریح بریدگی.
+۳. **روند QC و فهرست ارزیابی‌ها** — `GET /api/dashboard/qc-trend/?element=` فقط `QcEvaluation` ثبت‌شده را برمی‌گرداند و عنصر بدون ارزیابی، فهرست خالی می‌گیرد (نه خط صفر)؛ `GET /api/dashboard/qc-evaluations/?status=&element=` فهرست پشتوانهٔ دو کارت QC است.
+۴. **صفحهٔ گزارش** — `GET/POST /api/reports/` و `GET /api/reports/<pk>/download/`: فهرست با شماره، نسخه، نوع، وضعیت، سازنده، مجموعه و لینک دانلود؛ ساخت فقط برای نقش علمی و دانلود با مجوز و رویداد (منطق ۰۰۶ دوباره استفاده شد).
+۵. **فرانت‌اند** — `pages/dashboard/{DashboardPage,SummaryCards,QcTrendChart,PendingQueue}.tsx`، `pages/reports/ReportsPage.tsx`، `pages/qc/QcEvaluationsPage.tsx`، `api/{dashboard,reports}.ts`؛ مسیر `/` داشبورد شد و سه آیتم منو («داشبورد»، «ارزیابی‌های QC»، «گزارش‌ها») اضافه شد.
+۶. **تست‌ها** — `backend/tests/dashboard/` (fixture ساختگی + ۱۴ تست) و `backend/tests/reporting/test_report_download_auth.py` (۴ تست).
+
+### تصمیم‌های اجرا
+
+1. **صفحهٔ `/qc` به پلن اضافه شد** — دو کارت QC برای رعایت FR-002 به فهرست مقصد نیاز داشتند و هیچ فهرست سراسری ارزیابی وجود نداشت؛ endpoint و صفحهٔ سبک اضافه شد (انحراف در `tasks.md` ثبت شد).
+2. **فیلتر فایل‌ها سمت سرور** — `?filter=parse_failed|unmapped|no_method` روی `/api/imports/files` اضافه شد تا عدد کارت با فهرست بازشده یکی بماند (SC-001) و تجمیع در مرورگر انجام نشود.
+3. **کارت «کدهای بی‌تطبیق» فایل‌محور است** — شمار فایل‌های دارای کد بدون نگاشت تأییدشده؛ تعریف کد‌محور عددی می‌داد که با فهرست فایل‌ها برابر نبود. متن کارت و Q27 در سند تصمیم‌ها این را روشن می‌کند.
+4. **کارت «موارد منتظر بررسی» به صف همان صفحه پیوند دارد** — فهرست بازبینی نوبت‌محور است و شمار سراسری با شمار یک نوبت برابر نمی‌شد؛ عدد کارت و صف از یک endpoint می‌آیند.
+5. **مسیرهای گزارش جدا شد** — `api/reports/` برای پوشهٔ گزارش و `api/dashboard/` برای داشبورد؛ مسیرهای ۰۰۶ دست‌نخورده ماندند تا کلاینت قبلی نشکند.
+6. **تشخیص نسخهٔ تأییدشده در انتخاب‌گر** — `ResultSetList` فیلد `approved_versions` گرفت؛ رابط کاربری فقط مجموعه‌های دارای نسخهٔ تأییدشده را پیشنهاد می‌دهد، اما کنترل نهایی همان سرویس ۰۰۶ است.
+7. **`/review` پارامتر `run` و `filter` را می‌خواند** — تا پیوند صف داشبورد مستقیم با همان فیلتر باز شود.
+
+### چک‌ها (خروجی واقعی)
+
+```text
+pytest tests -q                                 → 356 passed (پیش از این پلن: 338)
+pytest tests/dashboard tests/reporting -q       → 42 passed
+ruff check --select E4,E7,E9,F,B apps tests     → All checks passed
+manage.py check                                 → System check identified no issues
+npm run build                                   → tsc --noEmit + vite build موفّق (هشدار chunk > 500kB)
+```
+
+### تغییر آزمایش‌های موجود
+
+هیچ تست قبلی حذف یا سست نشد. یک اصلاح در تست تازه: مقدار `QcEvaluation.value` به‌صورت رشتهٔ Decimal ده‌رقمی ذخیره می‌شود، بنابراین تست روند با `Decimal(...)` مقایسه می‌کند نه رشتهٔ `"96"`.
+
+### آنچه بررسی نشد
+
+- **صفحه‌های `/`، `/qc` و `/reports` در مرورگر باز و کلیک نشدند**؛ فقط `tsc`/`vite build` و تست API اجرا شد. چیدمان کارت‌ها، نمودار Recharts در حالت RTL و مودال ساخت گزارش باید توسط کاربر دیده شود.
+- **تست خودکار UI ممکن نیست** (فرانت test runner ندارد)؛ رفتار سرور آزموده شده است.
+- **صدور و دانلود گزارش با دادهٔ واقعی آزمایشگاه اجرا نشد**؛ fixture ساختگی و برچسب‌دار است.
+
+### فایل‌های تغییریافته
+
+- `backend/apps/reporting/api/dashboard.py`، `dashboard_urls.py`، `reports.py`، `report_urls.py` (نو)
+- `backend/apps/reporting/api/views.py` (برچسب‌ها، سازنده، `download_url`، `approved_versions`)
+- `backend/apps/imports/api/files.py` و `upload.py` (فیلتر سمت سرور)
+- `backend/config/urls.py` (دو prefix تازه)
+- `backend/tests/dashboard/` (۵ فایل) و `backend/tests/reporting/test_report_download_auth.py`
+- `frontend/src/api/{dashboard,reports}.ts` (نو) و `imports.ts` (پارامتر فیلتر)
+- `frontend/src/pages/dashboard/` (۴ فایل)، `pages/reports/ReportsPage.tsx`، `pages/qc/QcEvaluationsPage.tsx`
+- `frontend/src/pages/imports/ImportFileList.tsx`، `pages/review/RunReviewPage.tsx`، `App.tsx`، `components/AppShell.tsx`
+- `specs/014-…/tasks.md` و `spec.md`، `specs/FEATURE_INDEX.md`، `docs/ACCEPTANCE_TRACEABILITY_FA.md`، `docs/TEST_MATRIX.md`، `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md`
+
+### موارد باز
+
+- Q27–Q30 (تعریف شمارش کارت، دامنهٔ «منتظر بررسی»، محور نمودار و مجازبودن صدور گزارش بدون نسخهٔ تأییدشده) نیازمند پاسخ مسئول فنی است.
+- A25 با دادهٔ واقعی بی‌نام و امضای مسئول فنی همچنان PASS نمی‌شود؛ شواهد این پلن فقط نمایش و دانلود با دادهٔ ساختگی است.
+- نمودار روند QC به ۵۰۰ نقطهٔ آخر یک عنصر محدود است؛ صفحه‌بندی/بازهٔ زمانی به پلن نمودارهای مدیریتی بند ۱۰ سپرده شد.
+
+---
+
 ## ۲۵. اجرای پلن ۰۱۳ — صفحهٔ بازبینی نتایج، جزئیات محاسبه و تأیید (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from django.db.models import Count
 from django.http import FileResponse, Http404
 from rest_framework import status
 from rest_framework.response import Response
@@ -11,7 +12,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import CanApproveVersion, CanUseImports
 from apps.engine.models import ResultValue
 
-from ..models import ExportTemplate, ReportVersion, ResultSet
+from ..models import ExportTemplate, ReportVersion, ResultSet, ResultVersion
 from ..services import (
     ExportError,
     IssueError,
@@ -91,10 +92,22 @@ class ResultVersionApprove(APIView):
 
 
 class ResultSetList(APIView):
+    """Result sets; ``approved_versions`` says whether a report may be issued (014)."""
+
     permission_classes = (CanUseImports,)
 
     def get(self, request):
-        rows = ResultSet.objects.order_by("-created_at")[:200]
+        rows = list(ResultSet.objects.order_by("-created_at")[:200])
+        file_ids = [row.source_file_id for row in rows]
+        approved = dict(
+            ResultVersion.objects.filter(
+                status=ResultVersion.Status.APPROVED,
+                result__source_file__in=file_ids,
+            )
+            .values("result__source_file")
+            .annotate(total=Count("id"))
+            .values_list("result__source_file", "total")
+        )
         return Response(
             {
                 "count": len(rows),
@@ -104,6 +117,7 @@ class ResultSetList(APIView):
                         "label": row.label,
                         "source_file": row.source_file_id,
                         "created_at": row.created_at.isoformat(),
+                        "approved_versions": approved.get(row.source_file_id, 0),
                     }
                     for row in rows
                 ],
@@ -112,10 +126,16 @@ class ResultSetList(APIView):
 
 
 class ReportList(APIView):
+    """Issued report versions with the labels and download link the page shows (014)."""
+
     permission_classes = (CanUseImports,)
 
     def get(self, request):
-        rows = ReportVersion.objects.select_related("result_set").order_by("-created_at")[:200]
+        rows = list(
+            ReportVersion.objects.select_related("result_set", "issued_by").order_by(
+                "-created_at", "-id"
+            )[:200]
+        )
         return Response(
             {
                 "count": len(rows),
@@ -125,10 +145,15 @@ class ReportList(APIView):
                         "report_number": row.report_number,
                         "revision": row.revision,
                         "kind": row.kind,
+                        "kind_label": row.get_kind_display(),
                         "status": row.status,
+                        "status_label": row.get_status_display(),
                         "file_sha256": row.file_sha256,
                         "result_set": row.result_set_id,
+                        "result_set_label": row.result_set.label,
+                        "issued_by": getattr(row.issued_by, "username", None),
                         "created_at": row.created_at.isoformat(),
+                        "download_url": f"/api/reports/{row.pk}/download/",
                     }
                     for row in rows
                 ],

@@ -171,6 +171,22 @@
 
 > همهٔ ردیف‌ها از `tests/fixtures/review_data.py` می‌آیند: فایل با نام `synthetic-review-*.xlsx` و مقادیر ساخته‌شده؛ هیچ فایل یا نتیجهٔ واقعی آزمایشگاه در این شواهد نیست. صفحهٔ `/review` در مرورگر باز نشده و فقط `tsc`/`vite build` و تست API اجرا شده است.
 
+### شواهد پلن ۰۱۴ (`specs/014-dashboard-and-report-ui`) — داشبورد اول و صفحهٔ گزارش
+
+| مورد | شاهد واقعی |
+|---|---|
+| عدد از دادهٔ واقعی (بند ۱۰) | `GET /api/dashboard/summary/` شش کارت را فقط با `QuerySet.count()` روی ردیف‌های ذخیره‌شده می‌سازد؛ هیچ تجمیعی در مرورگر نیست (`tests/dashboard/test_summary_counts.py`) |
+| برابری کارت و فهرست (SC-001) | `test_summary_numbers_match_the_destination_lists`: شمار خطای پارس، کد بی‌تطبیق، فایل بدون روش و QC قبول/رد با `count` فهرست‌های مقصد (`/api/imports/files?filter=…`، `/api/dashboard/qc-evaluations/`) و با `counts` صف (`/api/dashboard/pending/`) برابر است |
+| حالت خالی بدون عدد/نمودار ساختگی | دیتابیس خالی → همهٔ کارت‌ها صفر، سه صف خالی و `points=[]` و `elements=[]`؛ کامپوننت نمودار `Empty` نشان می‌دهد (`test_empty_state.py`) |
+| نمودار روند QC | `GET /api/dashboard/qc-trend/?element=Cu` فقط `QcEvaluation` ثبت‌شده را برمی‌گرداند؛ عنصر بدون QC → `count=0` و `points=[]`، بدون خط صفر (`test_qc_trend.py`) |
+| فهرست گزارش‌ها (A14/A25 نمایش) | `GET /api/reports/` شماره، نسخه، نوع، وضعیت، سازنده، مجموعه و `download_url` را برمی‌گرداند (`test_manager_issues_a_report_and_list_shows_it`) |
+| دسترسی بسته (A34) | اپراتور روی `POST /api/reports/` → ۴۰۳؛ کاربر بدون نقش روی دانلود → ۴۰۳؛ بی‌نشست → ۴۰۱ |
+| تغییرناپذیری نسخه (SC-004) | پس از صدور نسخهٔ ۲ با همان شماره، هش و مسیر فایل نسخهٔ ۱ تغییر نمی‌کند و دانلود آن ۲۰۰ است (`test_previous_revision_stays_downloadable_and_unchanged`) |
+| ثبت دانلود (SC-003) | هر دانلود یک `ReportDownloadEvent` با کاربر می‌سازد؛ همان مسیر پلن ۰۰۶ با مجوز `import.view` (`test_previous_revision_stays_downloadable_and_unchanged`) |
+| صف اقدام (FR-008) | `GET /api/dashboard/pending/` سه صف می‌دهد: فایل بدون روش مصوب، فایل با نگاشت تأییدنشده، نتیجهٔ نیازمند بررسی؛ عدد هر صف همان `count` فهرستش است |
+
+> داده‌ها از `tests/dashboard/fixtures.py` (نام `synthetic-*`) و `tests/fixtures/report_data.py` می‌آیند. صفحه‌های `/`، `/qc` و `/reports` در مرورگر باز نشده‌اند؛ فقط `tsc`/`vite build` و تست API اجرا شده است. آزمون A25 با دادهٔ واقعی بی‌نام و امضای مسئول فنی همچنان باز است.
+
 ## قواعد ثبت نتیجه
 
 1. وضعیت هر ردیف فقط با خروجی واقعی اجرا (`pytest -q` یا مدرک آزمون دستی امضاشده) از `NOT RUN` به `PASS`/`FAIL` تغییر می‌کند.
@@ -190,7 +206,7 @@
 | ۰۱۱ | پایهٔ A34 (مسیر کاربر)، A20 (دارایی محلی) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۲ | A04، A26، A32، A34 (از مسیر کاربر) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۳ | A19، A28، بخشی از A10، A34 — شواهد در بخش پیشین ثبت شد |
-| ۰۱۴ | A14، A25 (نمایش/دانلود) |
+| ۰۱۴ | A14، A25 (نمایش/دانلود) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۵ | A10، A14، A23 (سیاست نمایش) |
 | ۰۱۶ | A10 (کامل)، بخشی از A19 |
 | ۰۱۷ | A17، A18، A21 |

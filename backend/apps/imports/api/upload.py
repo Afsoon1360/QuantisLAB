@@ -49,7 +49,7 @@ class ImportFileUploadView(APIView):
 
     def get(self, request):
         """Structural file list; one URL serves the list and the upload by method."""
-        return Response(file_list_payload())
+        return Response(file_list_payload(request.query_params.get("filter", "")))
 
     def post(self, request):
         upload = request.FILES.get("file")

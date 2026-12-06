@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import AppShell from './components/AppShell';
 import { AuthProvider } from './components/AuthContext';
@@ -9,6 +9,9 @@ import LoginPage from './pages/Login';
 import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/ErrorPages';
 import ImportFileList from './pages/imports/ImportFileList';
 import ImportPreview from './pages/imports/ImportPreview';
+import DashboardPage from './pages/dashboard/DashboardPage';
+import QcEvaluationsPage from './pages/qc/QcEvaluationsPage';
+import ReportsPage from './pages/reports/ReportsPage';
 import RunReviewPage from './pages/review/RunReviewPage';
 import RulesPage from './pages/settings/RulesPage';
 
@@ -28,7 +31,7 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
-                <Route path="/" element={<Navigate to="/imports" replace />} />
+                <Route path="/" element={<DashboardPage />} />
                 <Route path="/imports" element={<ImportFileList />} />
                 <Route path="/imports/:id" element={<ImportPreview />} />
                 <Route
@@ -36,6 +39,22 @@ export default function App() {
                   element={
                     <RequireCapability capability="import.view">
                       <RunReviewPage />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/qc"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <QcEvaluationsPage />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <ReportsPage />
                     </RequireCapability>
                   }
                 />

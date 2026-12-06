@@ -24,6 +24,9 @@ urlpatterns = [
     path('api/imports/', include('apps.imports.api.urls')),
     path('api/rules/', include('apps.rules.api.urls')),
     path('api/reporting/', include('apps.reporting.api.urls')),
+    # 014: the dashboard and the report collection keep their own prefixes.
+    path('api/dashboard/', include('apps.reporting.api.dashboard_urls')),
+    path('api/reports/', include('apps.reporting.api.report_urls')),
     path('api/samples/', include('apps.samples.api.urls')),
     path('api/lab/', include('apps.labconfig.api.urls')),
 ]

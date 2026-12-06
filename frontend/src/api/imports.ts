@@ -108,6 +108,8 @@ export interface FileListEntry {
 export interface FileListPayload {
   count: number;
   limit: number;
+  /** Server-side filter the dashboard card applied, or null for the full list. */
+  filter: string | null;
   files: FileListEntry[];
 }
 
@@ -166,8 +168,9 @@ export async function uploadFile(file: File, confirmDuplicate = false): Promise<
   return request<UploadResult>(`${API_BASE}/files`, { method: 'POST', body: form });
 }
 
-export function fetchFiles(): Promise<FileListPayload> {
-  return request<FileListPayload>(`${API_BASE}/files`);
+export function fetchFiles(filter?: string): Promise<FileListPayload> {
+  const suffix = filter ? `?filter=${encodeURIComponent(filter)}` : '';
+  return request<FileListPayload>(`${API_BASE}/files${suffix}`);
 }
 
 export function fetchPreview(id: number, page: number, pageSize: number): Promise<PreviewPayload> {

@@ -6,16 +6,44 @@ The status chain is read from append-only :class:`AuditEvent` rows written by
 """
 from __future__ import annotations
 
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Q
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import CanUseImports
 
-from ..models import AuditEvent, MeasuredValue, UploadedFile
+from ..models import AuditEvent, MeasuredValue, RunReading, SampleIdMapping, UploadedFile
 
 FILE_LIST_LIMIT = 200
+
+#: Filters the dashboard cards link to; each one is one server-side queryset.
+FILE_FILTERS = ("parse_failed", "unmapped", "no_method")
+
+
+def _filtered_files(filter_name: str):
+    """The files behind one dashboard card; the same definition the summary counts."""
+    queryset = UploadedFile.objects.order_by("-uploaded_at", "-id")
+    if filter_name == "parse_failed":
+        return queryset.filter(parse_status=UploadedFile.ParseStatus.FAILED)
+    if filter_name == "no_method":
+        return queryset.filter(Q(run__isnull=True) | Q(run__method_version__isnull=True))
+    if filter_name == "unmapped":
+        approved_mapping = SampleIdMapping.objects.filter(
+            source_file_id=OuterRef("source_file_id"),
+            raw_text=OuterRef("raw_sample_id"),
+            status=SampleIdMapping.Status.APPROVED,
+        )
+        pending_reading = (
+            RunReading.objects.filter(source_file_id=OuterRef("pk"))
+            .exclude(raw_sample_id="")
+            .annotate(approved=Exists(approved_mapping))
+            .filter(approved=False)
+        )
+        return queryset.annotate(has_unmapped=Exists(pending_reading)).filter(
+            has_unmapped=True
+        )
+    return queryset
 
 
 def _status_label(value: str) -> str:
@@ -23,9 +51,10 @@ def _status_label(value: str) -> str:
     return dict(UploadedFile.ParseStatus.choices).get(value, value or "—")
 
 
-def file_list_payload() -> dict:
+def file_list_payload(filter_name: str = "") -> dict:
     """Newest files with structural counts; the payload has no result field by design."""
-    files = list(UploadedFile.objects.order_by("-uploaded_at", "-id")[:FILE_LIST_LIMIT])
+    applied = filter_name if filter_name in FILE_FILTERS else ""
+    files = list(_filtered_files(applied)[:FILE_LIST_LIMIT])
     identifiers = [item.pk for item in files]
     reading_counts = dict(
         UploadedFile.objects.filter(pk__in=identifiers)
@@ -47,6 +76,7 @@ def file_list_payload() -> dict:
     return {
         "count": len(files),
         "limit": FILE_LIST_LIMIT,
+        "filter": applied or None,
         "files": [
             {
                 "id": item.id,

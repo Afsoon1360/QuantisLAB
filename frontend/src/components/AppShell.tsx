@@ -4,7 +4,10 @@ import { Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   AuditOutlined,
+  BarChartOutlined,
   ExperimentOutlined,
+  FileTextOutlined,
+  HomeOutlined,
   LogoutOutlined,
   SettingOutlined,
   TeamOutlined,
@@ -30,6 +33,12 @@ interface ShellMenuItem {
  */
 const ALL_ITEMS: ShellMenuItem[] = [
   {
+    key: '/',
+    label: 'داشبورد',
+    icon: <HomeOutlined />,
+    capability: 'import.view',
+  },
+  {
     key: '/imports',
     label: 'ورودی‌ها و پیش‌نمایش',
     icon: <ExperimentOutlined />,
@@ -39,6 +48,18 @@ const ALL_ITEMS: ShellMenuItem[] = [
     key: '/review',
     label: 'بازبینی نتایج',
     icon: <AuditOutlined />,
+    capability: 'import.view',
+  },
+  {
+    key: '/qc',
+    label: 'ارزیابی‌های QC',
+    icon: <BarChartOutlined />,
+    capability: 'import.view',
+  },
+  {
+    key: '/reports',
+    label: 'گزارش‌ها',
+    icon: <FileTextOutlined />,
     capability: 'import.view',
   },
   {
@@ -56,10 +77,13 @@ const ALL_ITEMS: ShellMenuItem[] = [
 ];
 
 function selectedKey(pathname: string): string {
-  const match = ALL_ITEMS.filter((item) => pathname.startsWith(item.key)).sort(
-    (a, b) => b.key.length - a.key.length,
-  )[0];
-  return match?.key ?? '/imports';
+  if (pathname === '/') {
+    return '/';
+  }
+  const match = ALL_ITEMS.filter(
+    (item) => item.key !== '/' && pathname.startsWith(item.key),
+  ).sort((a, b) => b.key.length - a.key.length)[0];
+  return match?.key ?? '/';
 }
 
 export default function AppShell() {
@@ -98,7 +122,7 @@ export default function AppShell() {
           paddingInline: 20,
         }}
       >
-        <Link to="/imports" style={{ color: '#FFFFFF', textDecoration: 'none' }}>
+        <Link to="/" style={{ color: '#FFFFFF', textDecoration: 'none' }}>
           <Title level={4} style={{ color: '#FFFFFF', margin: 0, fontWeight: 600 }}>
             QuantisLAB | کوانتیس لب
           </Title>

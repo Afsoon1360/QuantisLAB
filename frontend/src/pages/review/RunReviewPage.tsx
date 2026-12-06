@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -47,12 +48,17 @@ export default function RunReviewPage() {
   const { user } = useAuth();
   const canReview = (user?.capabilities ?? []).includes('results.approve');
 
+  const [searchParams] = useSearchParams();
+  const initialRun = Number(searchParams.get('run')) || null;
   const [runs, setRuns] = useState<RunEntry[]>([]);
   const [runsLoading, setRunsLoading] = useState(true);
-  const [runId, setRunId] = useState<number | null>(null);
+  const [runId, setRunId] = useState<number | null>(initialRun);
   const [payload, setPayload] = useState<RunResultsPayload | null>(null);
 
-  const [filter, setFilter] = useState<'all' | 'needs_review'>('all');
+  // The dashboard queue links here with the same filter it counted (014 FR-002).
+  const [filter, setFilter] = useState<'all' | 'needs_review'>(
+    searchParams.get('filter') === 'needs_review' ? 'needs_review' : 'all',
+  );
   const [element, setElement] = useState('');
   const [sample, setSample] = useState('');
   const [page, setPage] = useState(1);

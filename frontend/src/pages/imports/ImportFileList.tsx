@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Space, Spin, Table, Tag, Typography, Upload } from 'antd';
 import type { TableProps, UploadProps } from 'antd';
 import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
@@ -23,6 +23,13 @@ const STATUS_COLORS: Record<string, string> = {
   NEEDS_MAPPING: 'orange',
   READY_FOR_QC: 'green',
   PARSE_FAILED: 'red',
+};
+
+/** Filters the dashboard cards link to; the server decides each list (014 FR-002). */
+const FILTER_LABELS: Record<string, string> = {
+  parse_failed: 'فقط فایل‌های با خطای پارس',
+  unmapped: 'فقط فایل‌های دارای کد بی‌تطبیق',
+  no_method: 'فقط فایل‌های بدون روش مصوب',
 };
 
 const columns: TableProps<FileListEntry>['columns'] = [
@@ -96,6 +103,8 @@ const columns: TableProps<FileListEntry>['columns'] = [
  */
 export default function ImportFileList() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = searchParams.get('filter') ?? '';
   const [payload, setPayload] = useState<FileListPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -105,14 +114,14 @@ export default function ImportFileList() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setPayload(await fetchFiles());
+      setPayload(await fetchFiles(filter || undefined));
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'دریافت فهرست فایل‌ها انجام نشد.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filter]);
 
   useEffect(() => {
     void load();
@@ -216,7 +225,19 @@ export default function ImportFileList() {
       </Card>
 
       <Card
-        title="فایل‌های بارگذاری‌شده"
+        title={
+          <Space>
+            <span>{filter ? FILTER_LABELS[filter] ?? 'فهرست فیلترشده' : 'فایل‌های بارگذاری‌شده'}</span>
+            {filter ? (
+              <Button
+                size="small"
+                onClick={() => setSearchParams({})}
+              >
+                حذف فیلتر
+              </Button>
+            ) : null}
+          </Space>
+        }
         extra={
           <Button icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
             تازه‌سازی
