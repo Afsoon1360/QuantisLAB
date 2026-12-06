@@ -9,6 +9,7 @@ import LoginPage from './pages/Login';
 import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/ErrorPages';
 import ImportFileList from './pages/imports/ImportFileList';
 import ImportPreview from './pages/imports/ImportPreview';
+import RunReviewPage from './pages/review/RunReviewPage';
 import RulesPage from './pages/settings/RulesPage';
 
 /**
@@ -30,6 +31,14 @@ export default function App() {
                 <Route path="/" element={<Navigate to="/imports" replace />} />
                 <Route path="/imports" element={<ImportFileList />} />
                 <Route path="/imports/:id" element={<ImportPreview />} />
+                <Route
+                  path="/review"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <RunReviewPage />
+                    </RequireCapability>
+                  }
+                />
                 <Route
                   path="/rules"
                   element={

@@ -1,6 +1,6 @@
 # ماتریس رهگیری آزمون‌های پذیرش A01–A34
 
-**وضعیت فعلی (به‌روزرسانی ۶ دسامبر ۲۰۲۶، پس از پلن ۰۱۲):** سیزده آزمون تست خودکار پاس‌شده دارند: **A01، A02، A03، A04، A06، A07، A09، A11، A12، A23، A24، A26، A32** و **A34** (پایهٔ مجوز در ۰۰۹ + مسیر فعال‌سازی قاعده در ۰۰۴ + مسیر کاربر در ۰۱۲). **A30** بخش ذخیرهٔ حد نامعتبر پوشش دارد و بخش توقف موتور آن در ۰۰۵ است. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **318 passed**.
+**وضعیت فعلی (به‌روزرسانی ۶ دسامبر ۲۰۲۶، پس از پلن ۰۱۳):** سیزده آزمون تست خودکار پاس‌شده دارند: **A01، A02، A03، A04، A06، A07، A09، A11، A12، A23، A24، A26، A32** و **A34** (پایهٔ مجوز در ۰۰۹ + مسیر فعال‌سازی قاعده در ۰۰۴ + مسیر کاربر در ۰۱۲ و ۰۱۳). **A19** و **A28** در موتور و API پوشش کامل دارند و مسیر رابط کاربری آن‌ها در ۰۱۳ آزموده شد؛ تأیید نهایی هر دو (مثل A13) به دادهٔ واقعی بی‌نام و امضای مسئول فنی نیاز دارد. **A30** بخش ذخیرهٔ حد نامعتبر پوشش دارد و بخش توقف موتور آن در ۰۰۵ است. مجموعهٔ کامل `backend/tests` روی **PostgreSQL واقعی** اجرا شد: `pytest tests -q` → **338 passed**.
 
 **محدودهٔ این به‌روزرسانی:** پلن `specs/003-structural-preview-ui` نیز کامل اجرا شد؛ فهرست فایل‌ها، کارت ۹ شیت، توزیع `value_state`، جدول خطاهای ساختاری، زنجیرهٔ وضعیت با کاربر/زمان/علت، فهرست شناسه‌های نگاشت‌نشده و جدول مقادیر با اسکرول/صفحه‌بندی اضافه شدند و صفحه با fixture ساختگی در مرورگر بازبینی شد. هیچ آزمون جدیدی برای QC/تصحیح/گزارش اجرا نشده است.
 **ستون «وضعیت» را فقط پس از اجرای واقعی و ثبت خروجی می‌توان تغییر داد.**
@@ -34,23 +34,23 @@
 | A24 | QC نزدیک LOQ؛ معیار غلظت‌محور روش، نه حد عمومی | S6 | `backend/tests/rules/test_near_loq_criterion.py` | PASS |
 | A26 | مسئول فنی حد QC یک عنصر را تغییر دهد؛ نسخهٔ جدید پس از تأیید، بدون تغییر کد و بدون اثر بر نسخهٔ قبلی | S6 | `backend/tests/rules/test_rule_versioning.py`؛ مسیر کاربر (۰۱۲): `frontend/src/pages/settings/RulesPage.tsx`, `MethodVersionForm.tsx`, `QcRuleTable.tsx` و `backend/tests/rules/test_rules_ui_access.py` | PASS (سرور)؛ مسیر UI فقط build/بازبینی، بدون تست مرورگر |
 | A27 | QC قبول ولی حالت `off`؛ نتیجه در هیچ ضریبی ضرب نشود | S7 | `backend/tests/correction/test_mode_off.py` | **PASS (موتور ۰۰۵)** — با ضریب ۲ ثبت‌شده، مقدار رسمی ۸٫۰۰ ماند و اعمال ثبت‌شده `refused` است |
-| A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | **PASS (موتور ۰۰۵)** — «Proposed ۱۹٫۶۰» و «Official ۹٫۸۰» جدا ذخیره شدند |
+| A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | **PASS (موتور ۰۰۵)** — «Proposed ۱۹٫۶۰» و «Official ۹٫۸۰» جدا ذخیره شدند. نمایش (۰۱۳): ستون «پیشنهادی» با برچسب «پیشنهاد» و ستون جدای «مقدار رسمی» در `pages/review/ResultsTable.tsx`؛ `test_run_results.py` مقدار پیشنهادی را از رسمی جدا می‌سنجد |
 | A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | **PASS (موتور ۰۰۵)** — با شش گارد، ۸٫۰۰×۲=۱۶٫۰۰ و ردپای چهارگامی؛ بدون QC قبول → `needs_review` |
 | A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` | **PASS** — ذخیرهٔ حد نامعتبر رد می‌شود و موتور با مشاهدهٔ صفر (یا واحد ناسازگار) متوقف و `needs_review` ثبت می‌کند؛ هیچ عدد جایگزینی ساخته نشد |
 | A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | **PASS در سطح نتیجه (۰۰۵)** — نسخهٔ ۲ نتیجهٔ تازه ساخت و نتیجهٔ نسخهٔ ۱ ثابت ماند؛ بخش گزارش/PDF در ۰۰۶/۰۲۱ |
 | A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py`؛ پیش از تأیید در UI (۰۱۲): `test_preview_endpoint.py::test_preview_reports_a_conflict_in_the_same_domain` و `ApprovalModal` با دکمهٔ غیرفعال | PASS |
 | A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | **PASS (موتور ۰۰۵)** — درون‌یابی خطی داخل بازه؛ بیرون بازه `no_extrapolation` و یک کنترل `insufficient_controls` |
-| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py`؛ مسیر کاربر (۰۱۱): `backend/tests/accounts/test_login_flow.py` و منوی ساخته‌شده از `capabilities` در `AppShell.tsx`؛ پنل قواعد (۰۱۲): `backend/tests/rules/test_rules_ui_access.py` | PASS |
+| A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py`؛ مسیر کاربر (۰۱۱): `backend/tests/accounts/test_login_flow.py` و منوی ساخته‌شده از `capabilities` در `AppShell.tsx`؛ پنل قواعد (۰۱۲): `backend/tests/rules/test_rules_ui_access.py`؛ بازبینی نتایج (۰۱۳): `tests/review/test_reason_required.py::test_operator_cannot_change_and_the_attempt_is_recorded` و `test_bulk_approve_guard.py::test_operator_cannot_use_bulk_approval` — ۴۰۳ + `SecurityEvent` | PASS |
 
 ## ج) نتایج و گزارش
 
 | آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
-| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶ |
+| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶. نمایش (۰۱۳): ردیف فقط `retest.required=true` و پیوند غیرفعال به پلن ۰۱۶ می‌گیرد؛ هیچ مدل/مسیر موازی ساخته نشد (`test_retest_request_link.py`) |
 | A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` + `test_status_gate.py` + `test_mapping_conflict.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): پیش از تأیید نگاشت پیش‌نویس می‌ماند و فایل در `NEEDS_MAPPING` است؛ پس از تأیید همهٔ شناسه‌ها فایل `READY_FOR_QC` می‌شود؛ هر تغییر رویداد جدا در `MappingEvent` دارد؛ تعارض بین دو فایل آشکار و بدون حل خودکار می‌ماند؛ تطبیق فقط متنی و حساس به حروف است |
 | A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | **PARTIAL — بازتولید با fixture ساختگی پاس شد** (پردازش دوم: ۰ رکورد تازه و مقادیر یکسان)؛ PASS نهایی با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ |
 | A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py`، `test_missing_value_blank.py` | **PASS در سطح ساختار (۰۰۶)** — ترتیب ۲۷ عنصر از قالب، واحد در سطر ۲، `Sample NO.`/`Lab. NO.`، سلول ناموجود خالی؛ قالب نهایی هنوز تأیید مسئول فنی ندارد (T024) و حدها از ۰۱۵ می‌آیند |
-| A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/reporting/test_result_versioning.py` | **PASS (۰۰۶)** — بدون دلیل رد می‌شود؛ با دلیل نسخهٔ ۲ (`draft`) ساخته و نسخهٔ ۱ دست‌نخورده می‌ماند؛ فقط نقش علمی تأیید می‌کند |
+| A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/reporting/test_result_versioning.py` | **PASS (۰۰۶)** — بدون دلیل رد می‌شود؛ با دلیل نسخهٔ ۲ (`draft`) ساخته و نسخهٔ ۱ دست‌نخورده می‌ماند؛ فقط نقش علمی تأیید می‌کند. مسیر کاربر (۰۱۳): `tests/review/test_reason_required.py` — دلیل اجباری با کد `reason_required`، مقدار خام و رسمی پس از تغییر ثابت، قفل خوش‌بینانه ۴۰۹ |
 | A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | **PASS (۰۰۶)** — شمارهٔ تلفن/کد ملی در خروجی مشتری حذف می‌شود، خروجی داخلی متن اصلی را نگه می‌دارد و قاعدهٔ جایگزینی قابل تنظیم است |
 
 ## د) پذیرش و پروژه (فاز ۲)
@@ -155,6 +155,22 @@
 
 > حساب‌های تست ساختگی‌اند (`operator1`، `inactive1`) و هیچ هویت واقعی آزمایشگاه در تست‌ها ساخته نشده است.
 
+### شواهد پلن ۰۱۳ (`specs/013-expert-review-ui`) — بازبینی نتایج و تغییر با دلیل
+
+| مورد | شاهد واقعی |
+|---|---|
+| حکم جدا برای هر عنصر | نوبت ساختگی با چهار ردیف (Cu قبول، Zn QC رد، Pb `<0.01`، Cd نیازمند رقیق‌سازی)؛ API سه وضعیت متفاوت را در یک نوبت برمی‌گرداند و هیچ حکم یکپارچه‌ای ساخته نمی‌شود (`test_each_element_keeps_its_own_verdict`) |
+| حفظ متن اصلی | مقدار `<0.01` با `raw_text="<0.01"`، `value_state="less_than"` و `raw_value=None` برمی‌گردد؛ صفر یا عدد جعلی ساخته نمی‌شود (`test_less_than_value_keeps_its_original_text`) |
+| زنجیرهٔ محاسبه | `tests/review/test_run_results.py` ردیف `trace` پاسخ API را با `CalculationTrace` پایگاه‌داده برابر می‌سنجد؛ `TraceDrawer` فقط همین داده را نمایش می‌دهد |
+| دلیل اجباری (A19) | `POST /api/reporting/results/{id}/review/` با دلیل خالی → ۴۰۰ `reason_required` و بدون نسخهٔ تازه؛ با دلیل → نسخهٔ ۲ `draft` با `supersedes` |
+| تغییرناپذیری خام | پس از تغییر دستی، `raw_value` و `official_value` نتیجه در پایگاه‌داده تغییر نمی‌کند (`test_a_manual_change_never_touches_the_raw_value`) |
+| قفل خوش‌بینانه | `expected_version_no` نادرست → ۴۰۹ `stale_result` با `current_version_no` و بدون نوشتن نسخه |
+| تأیید گروهی | ردیف دارای QC رد با کد `open_warning` کنار گذاشته می‌شود و فقط ردیف پاک تأیید می‌شود (`test_warned_row_is_skipped_and_clean_row_is_approved`) |
+| مجوز (A34) | اپراتور روی تغییر و تأیید گروهی → ۴۰۳ و رویداد `permission_denied` با مسیر درخواست |
+| رقیق‌سازی (بخشی از A10) | ردیف `retest_or_dilution_required` فقط `retest.required=true`، `available=false` و `plan=016-dilution-and-retest-cycle` می‌گیرد؛ `resolve('/api/reporting/retest-requests/')` → `Resolver404` |
+
+> همهٔ ردیف‌ها از `tests/fixtures/review_data.py` می‌آیند: فایل با نام `synthetic-review-*.xlsx` و مقادیر ساخته‌شده؛ هیچ فایل یا نتیجهٔ واقعی آزمایشگاه در این شواهد نیست. صفحهٔ `/review` در مرورگر باز نشده و فقط `tsc`/`vite build` و تست API اجرا شده است.
+
 ## قواعد ثبت نتیجه
 
 1. وضعیت هر ردیف فقط با خروجی واقعی اجرا (`pytest -q` یا مدرک آزمون دستی امضاشده) از `NOT RUN` به `PASS`/`FAIL` تغییر می‌کند.
@@ -173,7 +189,7 @@
 | ۰۱۰ | پیش‌نیاز A18/A21 (بدون A اختصاصی) |
 | ۰۱۱ | پایهٔ A34 (مسیر کاربر)، A20 (دارایی محلی) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۲ | A04، A26، A32، A34 (از مسیر کاربر) — شواهد در بخش پیشین ثبت شد |
-| ۰۱۳ | A19، A28، بخشی از A10، A34 |
+| ۰۱۳ | A19، A28، بخشی از A10، A34 — شواهد در بخش پیشین ثبت شد |
 | ۰۱۴ | A14، A25 (نمایش/دانلود) |
 | ۰۱۵ | A10، A14، A23 (سیاست نمایش) |
 | ۰۱۶ | A10 (کامل)، بخشی از A19 |

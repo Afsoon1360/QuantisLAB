@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .review import BulkApproveView, ResultChangeView, RunResultsView
 from .views import (
     ReportCreate,
     ReportDownload,
@@ -11,6 +12,19 @@ from .views import (
 )
 
 urlpatterns = [
+    # 013: run review surface and bulk approval (route lives with the other result
+    # endpoints; the run itself is created in app 010 under /api/lab/runs/).
+    path("runs/<int:pk>/results/", RunResultsView.as_view(), name="run-results"),
+    path(
+        "results/bulk-approve/",
+        BulkApproveView.as_view(),
+        name="result-bulk-approve",
+    ),
+    path(
+        "results/<int:pk>/review/",
+        ResultChangeView.as_view(),
+        name="result-review",
+    ),
     path("results/<int:pk>/versions/", ResultVersionList.as_view(), name="result-versions"),
     path(
         "results/<int:pk>/versions/<int:version_no>/approve/",

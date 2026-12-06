@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
+  AuditOutlined,
   ExperimentOutlined,
   LogoutOutlined,
   SettingOutlined,
@@ -32,6 +33,12 @@ const ALL_ITEMS: ShellMenuItem[] = [
     key: '/imports',
     label: 'ورودی‌ها و پیش‌نمایش',
     icon: <ExperimentOutlined />,
+    capability: 'import.view',
+  },
+  {
+    key: '/review',
+    label: 'بازبینی نتایج',
+    icon: <AuditOutlined />,
     capability: 'import.view',
   },
   {

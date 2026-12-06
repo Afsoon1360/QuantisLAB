@@ -497,6 +497,54 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۵. اجرای پلن ۰۱۳ — صفحهٔ بازبینی نتایج، جزئیات محاسبه و تأیید (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **سطح خواندن بازبینی** — `backend/apps/reporting/api/review.py` با `RunResultsView` روی مسیر `GET /api/reporting/runs/{id}/results/`: فهرست نتایج یک نوبت دستگاه با صفحه‌بندی، فیلتر `needs_review` و جست‌وجوی عنصر/شناسهٔ نمونه. هر ردیف از رکوردهای ذخیره‌شده ساخته می‌شود (قرائت، مقدار خام با متن اصلی، نسخهٔ روش، ارزیابی QC، تبدیل‌ها، زنجیرهٔ محاسبه، نسخهٔ بازبینی).
+۲. **تغییر با دلیل و قفل خوش‌بینانه** — `ResultChangeView` روی `POST /api/reporting/results/{id}/review/`: دلیل اجباری، `expected_version_no` اختیاری (ناسازگار → ۴۰۹ `stale_result`) و نسخهٔ جدید `draft` با `supersedes`.
+۳. **تأیید گروهی** — `BulkApproveView` روی `POST /api/reporting/results/bulk-approve/`: تأیید صریح (`confirm`)، بازبینی ردیف‌به‌ردیف روی سرور، و کنار گذاشتن ردیف‌های هشداردار با کد `open_warning`.
+۴. **فرانت‌اند** — `frontend/src/api/results.ts`، `pages/review/RunReviewPage.tsx`، `ResultsTable.tsx`، `TraceDrawer.tsx`، `ChangeValueModal.tsx`، `BulkApproveBar.tsx`؛ مسیر `/review` با `import.view` و آیتم منوی «بازبینی نتایج».
+۵. **تست‌ها** — `backend/tests/fixtures/review_data.py` (نوبت ساختگی با چهار حکم متفاوت) و چهار فایل تست: `test_run_results.py` (۷)، `test_reason_required.py` (۵)، `test_bulk_approve_guard.py` (۵)، `test_retest_request_link.py` (۳).
+
+### تصمیم‌های اجرا
+
+1. **مسیر API زیر `api/reporting` ماند** — پلن `GET /api/runs/{id}/results` را نوشته بود، اما همهٔ endpointهای نتیجه/نسخه در `apps/reporting` هستند و نوبت در `apps/labconfig` ساخته می‌شود؛ مسیر در `api/reporting/runs/{id}/results/` ثبت شد تا منطق بازبینی از منطق پیکربندی جدا بماند و هیچ ایمپورت حلقه‌ای ساخته نشود.
+2. **«نیازمند بررسی» با «در انتظار تأیید» جدا شد** — اگر نسخهٔ `draft` خودش هشدار شمرده می‌شد، تأیید گروهی هرگز ردیفی برای تأیید پیدا نمی‌کرد. اکنون `needs_review` فقط حکم موتور یا QC غیرقبول را نشان می‌دهد و `pending_approval` انتظار تأیید را؛ تأیید گروهی فقط دومی را می‌گیرد.
+3. **قفل خوش‌بینانه در سرور** — `expected_version_no` در بدنهٔ تغییر: نسخهٔ کهنه ۴۰۹ می‌دهد و نسخهٔ فعلی را برمی‌گرداند، تا دو کارشناس هم‌زمان یکدیگر را بازنویسی نکنند.
+4. **دلیل خالی کد ثابت می‌دهد** — فیلد `reason` در سریالایزر `allow_blank=True` شد تا سرویس همان کد `reason_required` را با ۴۰۰ برگرداند، نه خطای فیلد DRF.
+5. **چرخهٔ رقیق‌سازی ساخته نشد** — ردیف `retest_or_dilution_required` فقط `retest: {required, available: false, plan: "016-dilution-and-retest-cycle"}` می‌گیرد و در UI یک دکمهٔ غیرفعال با توضیح نمایش می‌دهد؛ هیچ مدل، مسیر یا مودال موازی ساخته نشد (تست `test_no_dilution_route_is_created_in_this_plan`).
+6. **جزئیات در مرورگر محاسبه نمی‌شود** — `TraceDrawer` فقط همان `trace` ذخیره‌شده را نشان می‌دهد؛ تست، برابری ردیف‌های API با `CalculationTrace` پایگاه‌داده را می‌سنجد.
+7. **`<0.01` متنی می‌ماند** — ستون «مقدار خام» از `raw_text` و `value_state` خوانده می‌شود؛ مقدار عددی جعلی ساخته نمی‌شود (`raw_value` و `official_value` تهی می‌مانند).
+
+### چک‌ها (خروجی واقعی)
+
+```text
+pytest tests/review -q                       → 20 passed
+pytest tests -q                              → 338 passed (پیش از این پلن: 318)
+ruff check --select E4,E7,E9,F,B apps tests  → All checks passed
+manage.py check                              → System check identified no issues
+npm run build                                → tsc --noEmit + vite build موفّق
+```
+
+### تغییر آزمایش‌های موجود
+
+هیچ تست قبلی تغییر نکرد. دو اصلاح در تست‌های تازه: کاربر تستِ «دلیل خالی» نقش مسئول فنی گرفت (پیش‌فرض `operator` بود و پیش از اعتبارسنجی ۴۰۳ می‌گرفت)، و انتظار خطا از `Field` به کد پایدار `reason_required` تغییر کرد.
+
+### آنچه بررسی نشد
+
+- **صفحهٔ `/review` در مرورگر باز و کلیک نشد**؛ فقط `tsc`/`vite build` و تست API اجرا شد. چیدمان جدول افقی، Drawer و مودال تغییر باید توسط کاربر دیده شود.
+- **تست خودکار UI اجرا نشد** (فرانت test runner ندارد)؛ رفتار سرور آزموده شده است.
+- تأیید گروهی روی دادهٔ واقعی آزمایشگاه اجرا نشد؛ fixture ساختگی و برچسب‌دار است.
+
+### موارد باز
+
+- چرخهٔ کامل رقیق‌سازی/قرائت مجدد در پلن ۰۱۶ است؛ تا آن زمان دکمهٔ مربوط غیرفعال می‌ماند.
+- تصمیم‌های علمی Q1–Q22 همچنان باز است و این پلن هیچ حد، ضریب یا طول‌موجی پیش‌فرض نگرفت.
+- صفحهٔ `/review` نوبت را از فهرست `GET /api/lab/runs/` می‌گیرد؛ انتخاب نوبت پیش‌فرض آخرین نوبت است و ترجیح کاربر ذخیره نمی‌شود.
+
+---
+
 ## ۲۴. اجرای پلن ۰۱۲ — پنل روش‌ها، QC و مواد مرجع (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد
