@@ -19,7 +19,7 @@ MAX_USERS = 200
 NOT_FOUND = {"code": "user_not_found", "detail": "کاربر یافت نشد."}
 
 
-def _user_payload(user) -> dict:
+def user_payload(user) -> dict:
     roles = roles_for_user(user)
     return {
         "id": user.pk,
@@ -38,7 +38,7 @@ class MeView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        payload = _user_payload(request.user)
+        payload = user_payload(request.user)
         payload["last_login"] = request.user.last_login
         return Response(payload)
 
@@ -58,7 +58,7 @@ class UserListView(APIView):
 
 
 def _user_payload_by_instance(user) -> dict:
-    payload = _user_payload(user)
+    payload = user_payload(user)
     payload["last_login"] = user.last_login
     payload["date_joined"] = user.date_joined
     return payload
@@ -101,7 +101,7 @@ class UserRoleView(APIView):
 
         return Response(
             {
-                "user": _user_payload(user),
+                "user": user_payload(user),
                 "event": (
                     {
                         "id": event.id,

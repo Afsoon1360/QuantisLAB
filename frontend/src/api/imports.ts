@@ -1,3 +1,8 @@
+import { request } from './client';
+
+// The shared client owns session credentials and the CSRF header (011 T003).
+export { ApiError } from './client';
+
 const API_BASE = '/api/imports';
 
 export type ValueState =
@@ -150,69 +155,6 @@ export interface IdentifiersPayload {
   /** Raw texts still without an approved mapping (the server lists them by value). */
   unmapped: string[];
   identifiers: IdentifierEntry[];
-}
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly payload: Record<string, unknown>;
-
-  constructor(status: number, code: string, message: string, payload: Record<string, unknown>) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.payload = payload;
-  }
-}
-
-function readCookie(name: string): string {
-  const prefix = `${name}=`;
-  const row = document.cookie.split('; ').find((item) => item.startsWith(prefix));
-  return row ? row.slice(prefix.length) : '';
-}
-
-async function parseBody(response: Response): Promise<Record<string, unknown>> {
-  const text = await response.text();
-  if (!text) {
-    return {};
-  }
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
-  if (init.method && init.method !== 'GET') {
-    headers.set('X-CSRFToken', readCookie('csrftoken'));
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(url, { credentials: 'include', ...init, headers });
-  } catch {
-    // A missing network or a stopped backend is reported as a clear Persian message; no
-    // sample data is substituted for it.
-    throw new ApiError(0, 'network_error', 'ارتباط با سرور برقرار نشد.', {});
-  }
-  const body = await parseBody(response);
-
-  if (!response.ok) {
-    const code = typeof body.code === 'string' ? body.code : `http_${response.status}`;
-    const detail =
-      typeof body.detail === 'string'
-        ? body.detail
-        : response.status === 403
-          ? 'دسترسی به این بخش فقط برای کاربران واردشده مجاز است.'
-          : 'درخواست انجام نشد.';
-    throw new ApiError(response.status, code, detail, body);
-  }
-  return body as T;
 }
 
 export async function uploadFile(file: File, confirmDuplicate = false): Promise<UploadResult> {

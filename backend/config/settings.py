@@ -66,7 +66,15 @@ STATIC_ROOT = RUNTIME_ROOT / 'static'
 MEDIA_ROOT = RUNTIME_ROOT / 'private-files'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = ['http://127.0.0.1:5173', 'http://localhost:5173'] if DEBUG else []
-REST_FRAMEWORK = {'DEFAULT_PERMISSION_CLASSES':['rest_framework.permissions.IsAuthenticated']}
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    # An absent session answers 401 (not 403); see apps/accounts/authentication.py.
+    'DEFAULT_AUTHENTICATION_CLASSES': ['apps.accounts.authentication.SessionAuthentication401'],
+}
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = not DEBUG
 X_FRAME_OPTIONS = 'DENY'

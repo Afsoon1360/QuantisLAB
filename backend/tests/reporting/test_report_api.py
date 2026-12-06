@@ -58,9 +58,10 @@ def test_report_download_is_logged(tmp_path, settings):
 
 
 def test_anonymous_download_is_refused():
+    # 011 FR-002: an absent session answers 401 (not 403) on every API path.
     response = APIClient().get("/api/reporting/reports/1/download/")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 def test_missing_report_file_is_reported(tmp_path, settings):

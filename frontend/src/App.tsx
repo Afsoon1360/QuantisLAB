@@ -1,51 +1,51 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { Layout, Typography } from 'antd';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+import AppShell from './components/AppShell';
+import { AuthProvider } from './components/AuthContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import ProtectedRoute from './components/ProtectedRoute';
+import RequireCapability from './components/RequireCapability';
+import ComingSoon from './pages/ComingSoon';
+import LoginPage from './pages/Login';
+import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/ErrorPages';
 import ImportFileList from './pages/imports/ImportFileList';
 import ImportPreview from './pages/imports/ImportPreview';
 
-const { Header, Content, Footer } = Layout;
-const { Text } = Typography;
-
-function Shell() {
-  return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Header
-        style={{
-          background: '#0F172A',
-          color: 'white',
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 16,
-        }}
-      >
-        <span>QuantisLAB | کوانتیس لب</span>
-        <Link to="/imports" style={{ color: '#C7D2FE', fontSize: 13, fontWeight: 400 }}>
-          پیش‌نمایش ساختاری ورودی‌ها
-        </Link>
-      </Header>
-      <Content style={{ maxWidth: 1440, margin: '24px auto', width: '100%', padding: '0 16px' }}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/imports" replace />} />
-          <Route path="/imports" element={<ImportFileList />} />
-          <Route path="/imports/:id" element={<ImportPreview />} />
-          <Route path="*" element={<Navigate to="/imports" replace />} />
-        </Routes>
-      </Content>
-      <Footer style={{ textAlign: 'center' }}>
-        <Text type="secondary">
-          این رابط فقط ساختار فایل را نشان می‌دهد؛ هیچ نتیجهٔ علمی، ارزیابی QC یا ضریبی در آن صادر
-          نمی‌شود.
-        </Text>
-      </Footer>
-    </Layout>
-  );
-}
-
+/**
+ * Route map of the SPA (011 US1/US2).
+ *
+ * Everything except `/login` sits behind the session gate; each section additionally
+ * checks the capability that the server already enforces on its own API.
+ */
 export default function App() {
   return (
-    <BrowserRouter>
-      <Shell />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<Navigate to="/imports" replace />} />
+                <Route path="/imports" element={<ImportFileList />} />
+                <Route path="/imports/:id" element={<ImportPreview />} />
+                <Route
+                  path="/rules"
+                  element={
+                    <RequireCapability capability="rules.approve">
+                      <ComingSoon title="تنظیمات قواعد" plan="012" />
+                    </RequireCapability>
+                  }
+                />
+                <Route path="/401" element={<UnauthorizedPage />} />
+                <Route path="/403" element={<ForbiddenPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

@@ -497,6 +497,48 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۳. اجرای پلن ۰۱۱ — پوستهٔ اپ، ورود و منوی نقش‌آگاه (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **بک‌اند نشست** — مدل فقط‌افزودنی `AuthEvent` (مهاجرت `accounts.0003_authevent`) و API `GET /api/auth/csrf/`, `POST /api/auth/login/`, `POST /api/auth/logout/` در `backend/apps/accounts/api/auth.py`؛ نشست روی کوکی `HttpOnly`/`SameSite=Lax`/`Secure` بیرون از `DEBUG`.
+۲. **پاسخ ۴۰۱** — کلاس `apps/accounts/authentication.py:SessionAuthentication401` در `REST_FRAMEWORK` هر دو فایل تنظیمات: درخواست بدون نشست حالا `401` JSON می‌دهد، نه `403`.
+۳. **فرانت‌اند** — `api/client.ts` (اعتبارنامه + هدر CSRF، توکن فقط در حافظه)، `api/auth.ts`، `components/AuthContext.tsx`، `ProtectedRoute.tsx`، `RequireCapability.tsx`، `AppShell.tsx`، `LatinText.tsx`، `ErrorBoundary.tsx`، `pages/Login.tsx`، `pages/errors/ErrorPages.tsx`، `theme.ts`.
+۴. **بازآرایی مسیرها** — `/login` تنها مسیر عمومی؛ بقیه زیر `ProtectedRoute` و پوسته؛ `/rules` با مجوز `rules.approve` به صفحهٔ «در پلن ۰۱۲» می‌رسد.
+
+### تصمیم‌های اجرا
+
+1. **توکن CSRF در بدنهٔ پاسخ** — چون `CSRF_COOKIE_HTTPONLY=True` است، جاوااسکریپت کوکی را نمی‌خواند؛ `GET /api/auth/csrf/` توکن ماسک‌شده را در JSON می‌دهد و SPA آن را فقط در حافظهٔ ماژول نگه می‌دارد. نه `localStorage` و نه URL.
+2. **چک CSRF صریح روی ورود/خروج** — DRF view را CSRF-exempt می‌کند؛ `SessionAuthentication.enforce_csrf` پیش از هر تغییر اجرا می‌شود.
+3. **ورود، نشست را می‌چرخاند** — توکن CSRF پس از ورود باطل می‌شود؛ پاسخ ورود توکن تازه را برمی‌گرداند و کلاینت جایگزین می‌کند.
+4. **پیام ورود ناموفق** — یک پیام خنثی برای نام کاربری/گذرواژهٔ نادرست؛ حساب غیرفعال پیام جدا دارد (بند Edge Case سند) و هر دو حالت رویداد ثبت می‌شوند، بدون گذرواژه یا توکن.
+5. **آیتم منو پنهان می‌شود، نه غیرفعال** — منو از `capabilities` ساخته می‌شود؛ اما مرز امنیتی همان permission سرور است و مسیر مستقیم هم مستقل ۴۰۳ می‌دهد.
+6. **بخش «کاربران و نقش‌ها» منو ساخته نشد** — پلنی برای صفحهٔ مدیریت کاربران وجود ندارد؛ منو آیتم بدون صفحه نمی‌سازد.
+7. **`imports.ts` روی کلاینت مشترک** — کلاس `ApiError` و `request` به `api/client.ts` منتقل شد و از `imports.ts` بازصادر می‌شود، تا یک کلاس خطا و یک مسیر CSRF در کل اپ باشد.
+
+### چک‌ها (خروجی واقعی)
+
+```text
+pytest tests/accounts/test_login_flow.py -q  → 8 passed
+pytest tests -q                              → 305 passed (پیش از این پلن: 297)
+ruff check --select E4,E7,E9,F,B apps tests  → All checks passed
+manage.py check + makemigrations accounts    → OK / 0003_authevent
+npm run build                                → tsc --noEmit + vite build موفق
+بررسی dist                                  → هیچ منبع خارجی در index.html و CSS
+```
+
+### تغییر آزمایش موجود
+
+`backend/tests/reporting/test_report_api.py::test_anonymous_download_is_refused` از `403` به `401` تغییر کرد، چون FR-002 پلن ۰۱۱ پاسخ «بدون نشست» را در همهٔ مسیرهای API یکسان می‌کند؛ این تضعیف تست نیست، انتظار به قرارداد تازه منتقل شده است.
+
+### موارد باز
+
+- A20 هنوز **BLOCKED** است: بازرسی `dist` بدون منبع خارجی انجام شد، ولی اجرای واقعی روی ماشین با شبکهٔ قطع و امضای مالک انجام نشده.
+- عمر نشست روی مقدار پیش‌فرض جنگو (۲ هفته) مانده؛ اگر آزمایشگاه مدت کوتاه‌تری می‌خواهد، مقدار `SESSION_COOKIE_AGE` باید در تنظیمات تعیین شود.
+- صفحهٔ `/rules` فعلاً جای‌نگهدار است و محتوای واقعی در پلن ۰۱۲ ساخته می‌شود؛ صفحهٔ مدیریت کاربران پلن جدا ندارد و از `admin` جنگو استفاده می‌شود.
+
+---
+
 ## ۲۲. اجرای پلن ۰۱۰ — تنظیمات پایهٔ آزمایشگاه (۲ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد

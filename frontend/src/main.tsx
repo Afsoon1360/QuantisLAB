@@ -6,10 +6,11 @@ import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/600.css';
 import './style.css';
 import App from './App';
+import theme from './theme';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider direction="rtl" locale={faIR} theme={{ token: { colorPrimary: '#315AE8', fontFamily: 'Vazirmatn, sans-serif' } }}>
+    <ConfigProvider direction="rtl" locale={faIR} theme={theme}>
       <App />
     </ConfigProvider>
   </React.StrictMode>,

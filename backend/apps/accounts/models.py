@@ -66,6 +66,36 @@ class RoleAssignmentEvent(_AppendOnlyModel):
         return f"{self.action} {self.role} -> {self.target_username}"
 
 
+class AuthEvent(_AppendOnlyModel):
+    """One sign-in, failed sign-in or sign-out, without any password or token (011 FR-008)."""
+
+    class Action(models.TextChoices):
+        LOGIN_SUCCEEDED = "login_succeeded", "ورود موفق"
+        LOGIN_FAILED = "login_failed", "ورود ناموفق"
+        LOGOUT = "logout", "خروج"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="auth_events",
+    )
+    # Snapshot of the attempted or signed-in name; a deleted account keeps its trace.
+    username = models.CharField(max_length=150, blank=True, default="")
+    action = models.CharField(max_length=20, choices=Action.choices)
+    # Only the client address; no session key, no CSRF token and no password is stored.
+    ip_address = models.CharField(max_length=45, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        indexes = [models.Index(fields=("action", "created_at"))]
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.username}".strip()
+
+
 class SecurityEvent(_AppendOnlyModel):
     """A rejected or overridden access attempt; never stores a secret or a password."""
 
