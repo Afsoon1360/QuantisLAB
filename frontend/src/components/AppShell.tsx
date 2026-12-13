@@ -7,6 +7,7 @@ import {
   BarChartOutlined,
   ExperimentOutlined,
   FileTextOutlined,
+  FolderOpenOutlined,
   HomeOutlined,
   LogoutOutlined,
   SettingOutlined,
@@ -36,6 +37,12 @@ const ALL_ITEMS: ShellMenuItem[] = [
     key: '/',
     label: 'داشبورد',
     icon: <HomeOutlined />,
+    capability: 'import.view',
+  },
+  {
+    key: '/samples',
+    label: 'نمونه‌ها و پرونده‌ها',
+    icon: <FolderOpenOutlined />,
     capability: 'import.view',
   },
   {

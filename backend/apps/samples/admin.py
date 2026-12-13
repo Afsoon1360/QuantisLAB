@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import Case, Project, ReceptionCounter, Sample, SampleChangeEvent
+from .models import (
+    Case,
+    Project,
+    ReceptionCounter,
+    Sample,
+    SampleChangeEvent,
+    SampleStatusEvent,
+    TestRequest,
+)
 
 
 @admin.register(Sample)
@@ -33,3 +41,29 @@ class ReceptionCounterAdmin(admin.ModelAdmin):
 admin.site.register(Project)
 admin.site.register(Case)
 admin.site.register(SampleChangeEvent)
+
+
+class _ReadOnlyAdmin(admin.ModelAdmin):
+    """017: the trail is written by the services only, never by hand in the admin."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TestRequest)
+class TestRequestAdmin(_ReadOnlyAdmin):
+    list_display = ("sample", "test_type", "status", "created_at")
+    list_filter = ("status", "test_type")
+    search_fields = ("sample__reception_number",)
+
+
+@admin.register(SampleStatusEvent)
+class SampleStatusEventAdmin(_ReadOnlyAdmin):
+    list_display = ("sample", "from_status", "to_status", "actor", "created_at")
+    list_filter = ("to_status",)

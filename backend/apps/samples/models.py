@@ -79,6 +79,19 @@ class Sample(models.Model):
         INTERNAL = "internal", "داخلی"
         EXTERNAL = "external", "خارجی"
 
+    class Status(models.TextChoices):
+        """The tracking path of one sample (017 FR-002).
+
+        ``voided`` replaces a delete: the row and its history stay readable.
+        """
+
+        ACCEPTED = "accepted", "پذیرش‌شده"
+        QUEUED = "queued", "در صف آزمایش"
+        RESULTED = "resulted", "نتیجه ثبت شد"
+        REVIEWED = "reviewed", "بازبینی‌شده"
+        REPORTED = "reported", "گزارش‌شده"
+        VOIDED = "voided", "باطل"
+
     reception_number = models.CharField(max_length=16, unique=True)
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="samples")
     case = models.ForeignKey(
@@ -90,6 +103,11 @@ class Sample(models.Model):
     bringer_org = models.CharField(max_length=160, blank=True, default="")
     bringer_phone = models.CharField(max_length=32, blank=True, default="")
     accepted_at = models.DateTimeField()
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.ACCEPTED
+    )
+    voided_at = models.DateTimeField(null=True, blank=True)
+    void_reason = models.CharField(max_length=500, blank=True, default="")
     jalali_year = models.PositiveIntegerField()
     jalali_month = models.PositiveSmallIntegerField()
     created_by = models.ForeignKey(
@@ -140,6 +158,104 @@ class Sample(models.Model):
 
     def delete(self, *args, **kwargs):
         raise SampleError("sample_not_deletable", "حذف نمونهٔ پذیرش‌شده مجاز نیست.")
+
+
+class TestRequest(models.Model):
+    """One test asked for a sample: type, optional method and the asked elements (FR-001).
+
+    ``requested_elements`` is checked against the method's allowed elements (FR-008) or
+    against the active element registry when no method is named yet; an unknown symbol
+    is refused instead of stored silently.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار"
+        IN_PROGRESS = "in_progress", "در حال انجام"
+        COMPLETED = "completed", "انجام‌شده"
+        CANCELLED = "cancelled", "لغو‌شده"
+
+    sample = models.ForeignKey(
+        Sample, on_delete=models.PROTECT, related_name="test_requests"
+    )
+    test_type = models.ForeignKey(
+        "labconfig.TestType", on_delete=models.PROTECT, related_name="test_requests"
+    )
+    method_version = models.ForeignKey(
+        "rules.MethodVersion",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="test_requests",
+        help_text="روش درخواستی؛ خالی یعنی روش هنوز تعیین نشده است.",
+    )
+    requested_elements = models.JSONField(default=list, blank=True)
+    element_warning = models.BooleanField(
+        default=False,
+        help_text="درخواست بدون عنصر؛ با هشدار صریح ثبت شده است.",
+    )
+    duplicate_confirmed = models.BooleanField(
+        default=False,
+        help_text="درخواست تکراری فقط با تأیید صریح ثبت می‌شود.",
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    def __str__(self) -> str:
+        return f"request {self.pk or '-'} {self.sample_id} ({self.status})"
+
+    def delete(self, *args, **kwargs):
+        raise SampleError(
+            "request_not_deletable",
+            "درخواست آزمون حذف نمی‌شود؛ وضعیت آن را لغو کنید.",
+        )
+
+
+class SampleStatusEvent(models.Model):
+    """Append-only record of one status step of a sample (FR-002, constitution §7)."""
+
+    sample = models.ForeignKey(
+        Sample, on_delete=models.PROTECT, related_name="status_events"
+    )
+    from_status = models.CharField(max_length=16, blank=True, default="")
+    to_status = models.CharField(
+        max_length=16, choices=Sample.Status.choices
+    )
+    reason = models.CharField(max_length=500, blank=True, default="")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise SampleError("append_only", "رویدادهای وضعیت فقط افزودنی هستند.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise SampleError("append_only", "رویدادهای وضعیت فقط افزودنی هستند.")
+
+    def __str__(self) -> str:
+        return f"{self.sample_id}: {self.from_status or '—'} → {self.to_status}"
 
 
 class SampleChangeEvent(models.Model):

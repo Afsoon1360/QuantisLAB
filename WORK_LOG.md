@@ -497,6 +497,45 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۹. اجرای پلن ۰۱۷ — پیگیری نمونه، درخواست آزمون و پرونده (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **مدل‌ها** — در `backend/apps/samples/models.py`: `Sample.status` (شش مقدار: `accepted`, `queued`, `resulted`, `reviewed`, `reported`, `voided`)، `voided_at`/`void_reason`، `TestRequest` و `SampleStatusEvent` (فقط‌افزودنی).
+۲. **سرویس‌ها** — `backend/apps/samples/services/tracking.py`: `STATUS_FLOW` و `BACKWARD_FLOW`، `create_test_request`، `transition_status`، `void_sample`، `ensure_case`، `search_samples`، `status_counts`.
+۳. **API** — `api/requests.py` و `api/search.py`، مسیرهای `samples/search/`، `samples/<pk>/`، `samples/<pk>/requests/`، `samples/<pk>/status/`، `samples/<pk>/void/`، `samples/<pk>/case/`، `cases/<pk>/`، `test-types/`.
+۴. **مهاجرت** — `apps/samples/migrations/0002_sample_status_sample_void_reason_sample_voided_at_and_more.py`.
+۵. **فرانت** — `frontend/src/api/samples.ts`، صفحه‌های `samples/SampleList.tsx`، `SampleDetail.tsx`، `SampleForm.tsx`، `CaseView.tsx`، مسیرهای `/samples`، `/samples/:id`، `/cases/:id` و آیتم منوی «نمونه‌ها و پرونده‌ها».
+۶. **تست‌ها** — `tests/samples/test_test_requests.py` (۶)، `test_status_transitions.py` (۶)، `test_search.py` (۶)، `test_no_delete_with_history.py` (۵)؛ ۲۳ تست تازه در کل.
+
+### تصمیم‌های اجرا
+
+- **نقشهٔ گذار در `tracking.py`** — پوشهٔ `services` رشته‌ای از ماژول دارد؛ فایل `status.py` جدا ساخته نشد تا دو منبع حقیقت نسازیم.
+- **بازگشت فقط یک گام** — از «گزارش‌شده» تنها به «بازبینی‌شده» با مجوز `results.approve` و دلیل اجباری.
+- **باطل‌سازی نه حذف** — `Sample.delete()` همیشه رد می‌شود؛ `void` وضعیت را عوض می‌کند و رویداد می‌نویسد.
+- **پروندهٔ خودکار** — `AUTO-<reception_number>` و رویداد `case_changed`؛ بدون پروندهٔ دستی اجباری.
+- **مسیر تازهٔ نوع آزمون** — `GET /api/samples/test-types/` اضافه شد چون مسیر `labconfig` فقط برای مدیر سامانه باز است و اپراتور فرم را پر نمی‌توانست.
+- **نگاشت پیش‌نویس** — نتیجه با `mapping_status=draft` و برچسب «نگاشت تأییدنشده» برمی‌گردد؛ جست‌وجو هیچ نگاشتی را خودکار تأیید نمی‌کند.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/samples -q` | **43 passed** |
+| `pytest tests -q` | **436 passed** (۴۱۳ + ۲۳ تازه) |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+| `npm run build` (frontend) | موفق؛ فقط هشدار حجم chunk |
+
+### آنچه بررسی نشد
+
+- صفحه‌های `/samples`، `/samples/:id` و `/cases/:id` در مرورگر باز و کلیک نشدند؛ فقط `tsc`/`vite build` اجرا شد.
+- آزمون A17/A18 با فایل واقعی ۱۰۰ نمونه و دادهٔ واقعی انجام نشد؛ fixture ساختگی است.
+- Q37–Q39 در `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md` منتظر پاسخ مسئول فنی است.
+
+---
+
 ## ۲۸. اجرای پلن ۰۱۶ — چرخهٔ رقیق‌سازی و آزمون تکراری (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد

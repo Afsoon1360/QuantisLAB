@@ -12,6 +12,9 @@ import ImportPreview from './pages/imports/ImportPreview';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import QcEvaluationsPage from './pages/qc/QcEvaluationsPage';
 import ReportsPage from './pages/reports/ReportsPage';
+import CaseView from './pages/samples/CaseView';
+import SampleDetail from './pages/samples/SampleDetail';
+import SampleList from './pages/samples/SampleList';
 import RunReviewPage from './pages/review/RunReviewPage';
 import RulesPage from './pages/settings/RulesPage';
 
@@ -47,6 +50,30 @@ export default function App() {
                   element={
                     <RequireCapability capability="import.view">
                       <QcEvaluationsPage />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/samples"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <SampleList />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/samples/:id"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <SampleDetail />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/cases/:id"
+                  element={
+                    <RequireCapability capability="import.view">
+                      <CaseView />
                     </RequireCapability>
                   }
                 />

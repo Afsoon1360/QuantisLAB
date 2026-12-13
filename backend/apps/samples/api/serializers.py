@@ -10,6 +10,7 @@ from apps.accounts.roles import (
 )
 
 from ..models import Sample
+from ..services.tracking import STATUS_LABELS, normalize_elements
 
 
 class SampleCreateSerializer(serializers.Serializer):
@@ -32,6 +33,30 @@ class OriginChangeSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500, allow_blank=True)
 
 
+class TestRequestCreateSerializer(serializers.Serializer):
+    test_type = serializers.IntegerField()
+    method_version = serializers.IntegerField(required=False, allow_null=True)
+    # FR-008: the service checks each symbol against the method (or the registry).
+    requested_elements = serializers.ListField(
+        child=serializers.CharField(max_length=8), required=False, default=list
+    )
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    confirm_duplicate = serializers.BooleanField(required=False, default=False)
+
+    def validate_requested_elements(self, value):
+        return normalize_elements(value)
+
+
+class StatusChangeSerializer(serializers.Serializer):
+    status = serializers.CharField(max_length=16)
+    reason = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    allow_backward = serializers.BooleanField(required=False, default=False)
+
+
+class VoidSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500, allow_blank=True)
+
+
 def can_see_bringer(user) -> bool:
     capabilities = capabilities_for_user(user)
     return bool(
@@ -50,6 +75,11 @@ def sample_payload(sample: Sample, *, user) -> dict:
         "origin": sample.origin,
         "accepted_at": sample.accepted_at.isoformat(),
         "jalali_date": f"{sample.jalali_year:04d}-{sample.jalali_month:02d}",
+        "status": sample.status,
+        "status_label": STATUS_LABELS.get(sample.status, sample.status),
+        "case_code": sample.case.code if sample.case_id else None,
+        "voided_at": sample.voided_at.isoformat() if sample.voided_at else None,
+        "void_reason": sample.void_reason,
     }
     if can_see_bringer(user):
         data["bringer"] = {
