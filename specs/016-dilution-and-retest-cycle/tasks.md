@@ -4,44 +4,44 @@
 
 ## Phase 1 — Setup
 
-- [ ] T001 ایجاد اپ `backend/apps/retest/` و افزودن به `INSTALLED_APPS`
-- [ ] T002 [P] ایجاد `backend/tests/retest/__init__.py` و fixture قرائت با مقدار بالای محدوده
-- [ ] T003 افزودن مسیر `api/retest/` به `backend/config/urls.py`
+- [x] T001 ایجاد اپ `backend/apps/retest/` و افزودن به `INSTALLED_APPS`
+- [x] T002 [P] ایجاد `backend/tests/retest/__init__.py` و fixture قرائت با مقدار بالای محدوده
+- [x] T003 افزودن مسیر `api/retest/` به `backend/config/urls.py`
 
 ## Phase 2 — Foundational
 
-- [ ] T004 مدل `DilutionEvent` (قرائت مبنا، عامل Decimal، مقدار/واحد، علت، کاربر، زمان)
-- [ ] T005 مدل `RetestRequest` و `RetestReading` با پیوند به نمونه/درخواست آزمون
-- [ ] T006 مدل `ReadingSelection` با یکتایی انتخاب فعال و دلیل اجباری
-- [ ] T007 مدل `RetestCycle` با وضعیت باز/بسته و رویداد بستن
-- [ ] T008 مهاجرت `makemigrations retest` و بازبینی قیدها
-- [ ] T009 [P] تست: عامل صفر/منفی/واحد ناسازگار → رد
-- [ ] T010 [P] تست: حذف قرائت اولیه ممنوع (`PROTECT`)
+- [x] T004 مدل `DilutionEvent` (قرائت مبنا، عامل Decimal، مقدار/واحد، علت، کاربر، زمان)
+- [x] T005 مدل `RetestRequest` و `RetestReading` با پیوند به نمونه/درخواست آزمون
+- [x] T006 مدل `ReadingSelection` با یکتایی انتخاب فعال و دلیل اجباری
+- [x] T007 مدل `RetestCycle` با وضعیت باز/بسته و رویداد بستن
+- [x] T008 مهاجرت `makemigrations retest` و بازبینی قیدها
+- [x] T009 [P] تست: عامل صفر/منفی/واحد ناسازگار → رد
+- [x] T010 [P] تست: حذف قرائت اولیه ممنوع (`PROTECT`)
 
 ## Phase 3 — US1: رقیق‌سازی (P1)
 
-- [ ] T011 [US1] سرویس `record_dilution(...)` با `transaction.atomic` و بررسی مجوز
-- [ ] T012 [US1] API `POST /api/retest/dilutions` با علت اجباری
-- [ ] T013 [P] [US1] تست: نتیجهٔ بالای محدوده + ثبت رقیق‌سازی → قرائت اولیه دست‌نخورده و پیوند برقرار
+- [x] T011 [US1] سرویس `record_dilution(...)` با `transaction.atomic` و بررسی مجوز
+- [x] T012 [US1] API `POST /api/retest/dilutions` با علت اجباری
+- [x] T013 [P] [US1] تست: نتیجهٔ بالای محدوده + ثبت رقیق‌سازی → قرائت اولیه دست‌نخورده و پیوند برقرار
 
 ## Phase 4 — US2: قرائت مجدد و انتخاب (P1)
 
-- [ ] T014 [US2] سرویس `request_retest` و `select_reading` با دلیل و کاربر
-- [ ] T015 [US2] API `POST /api/retest/requests`, `/readings`, `/select`
-- [ ] T016 [P] [US2] تست: دو قرائت، انتخاب یکی، دیگری «جایگزین» و حفظ‌شده
-- [ ] T017 [P] [US2] تست: انتخاب بدون دلیل → ۴۰۰
+- [x] T014 [US2] سرویس `request_retest` و `select_reading` با دلیل و کاربر
+- [x] T015 [US2] API `POST /api/retest/requests`, `/readings`, `/select`
+- [x] T016 [P] [US2] تست: دو قرائت، انتخاب یکی، دیگری «جایگزین» و حفظ‌شده
+- [x] T017 [P] [US2] تست: انتخاب بدون دلیل → ۴۰۰
 
 ## Phase 5 — US3: ممنوعیت جایگزینی خاموش (P2)
 
-- [ ] T018 [US3] بازبینی مسیرها: هیچ `delete`/`update` روی قرائت اولیه
-- [ ] T019 [US3] بازپردازش با قواعد جدید → نسخهٔ نتیجهٔ تازه (اتصال به ۰۰۵/۰۰۶)
-- [ ] T020 [P] [US3] تست: بازپردازش، نتیجهٔ قبلی را بازنویسی نمی‌کند
+- [x] T018 [US3] بازبینی مسیرها: هیچ `delete`/`update` روی قرائت اولیه
+- [x] T019 [US3] بازپردازش با قواعد جدید → نسخهٔ نتیجهٔ تازه (اتصال به ۰۰۵/۰۰۶)
+- [x] T020 [P] [US3] تست: بازپردازش، نتیجهٔ قبلی را بازنویسی نمی‌کند
 
 ## Phase 6 — UI و Polish
 
-- [ ] T021 `frontend/src/pages/review/RetestCyclePanel.tsx` با فرم رقیق‌سازی و انتخاب قرائت
-- [ ] T022 اجرای `pytest tests/retest -q` و `npm run build` و ثبت نتیجه
-- [ ] T023 به‌روزرسانی `docs/ACCEPTANCE_TRACEABILITY_FA.md` (A10 کامل) و `WORK_LOG.md`
+- [x] T021 `frontend/src/pages/review/RetestCyclePanel.tsx` با فرم رقیق‌سازی و انتخاب قرائت
+- [x] T022 اجرای `pytest tests/retest -q` و `npm run build` و ثبت نتیجه
+- [x] T023 به‌روزرسانی `docs/ACCEPTANCE_TRACEABILITY_FA.md` (A10 کامل) و `WORK_LOG.md`
 
 ## Dependencies
 
@@ -56,3 +56,13 @@
 ## MVP
 
 US1 + US2 (T001–T017): رقیق‌سازی و انتخاب قرائت، که A10 را کامل می‌کند.
+
+## انحراف‌های اجرا (۶ دسامبر ۲۰۲۶)
+
+1. **لنگر چرخه `apps.imports.models.Sample` شد، نه `apps.samples.models.Sample`** — گزارش و نگاشت شناسه (`SampleIdMapping`) همین مدل را می‌شناسند؛ چرخه باید به همان نمونه‌ای وصل شود که گزارش از آن می‌خواند.
+2. **`RetestCycle.method_version` اضافه شد** — هشدار «رقیق‌سازی روی نتیجهٔ زیر حد» بدون نسخهٔ روش ممکن نیست؛ مقدار آن را کاربر اعلام می‌کند و هیچ نسخه‌ای حدس زده نمی‌شود.
+3. **انتخاب قرائت فقط با `results.approve`** — تصمیم علمی است، نه ثبت داده؛ اپراتور می‌تواند رقیق‌سازی و درخواست تکرار ثبت کند، اما انتخاب قرائت را مسئول فنی/مدیر انجام می‌دهد.
+4. **یکتایی انتخاب فعال با قید جزئی** (`superseded_at IS NULL`) — انتخاب تازه ردیف قبلی را «جایگزین» می‌کند و حذف نمی‌کند؛ تنها تغییر مجاز روی یک ردیف انتخاب، همان یک گام رو‌به‌جلو است.
+5. **بستن چرخه بدون قرائت مجدد رد می‌شود** (`cycle_without_result`, ۴۰۹) — چرخه «باز» می‌ماند.
+6. **FR-008 کد تازه لازم نداشت** — موتور ۰۰۵ با یکتایی `(measured_value, method_version)` و قفل `official_value` بازپردازش را به نسخهٔ نتیجهٔ تازه می‌برد؛ T020 همین را با دو نسخهٔ روش تست می‌کند.
+7. **FR-007 در شیت داخلی** — دو ستون «Reading source» و «Dilution» به انتهای `INTERNAL_EXTRA_COLUMNS` اضافه شد و از نگاشت تأییدشده پر می‌شود؛ شیت مشتری بی‌تغییر ماند.

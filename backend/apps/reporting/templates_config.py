@@ -20,6 +20,10 @@ INTERNAL_EXTRA_COLUMNS = (
     "Source cell",
     "Limit status",
     "Uncertainty",
+    # 016 FR-007: which reading and which dilution the reported value came from;
+    # empty when no retest cycle recorded one, never a guessed row.
+    "Reading source",
+    "Dilution",
 )
 
 CUSTOMER_SHEET = "Report"

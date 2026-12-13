@@ -10,6 +10,7 @@ from openpyxl.utils import get_column_letter
 
 from apps.engine.models import ResultValue
 from apps.imports.models import SampleIdMapping
+from apps.retest.services import provenance_for_file
 
 from ..models import ExportTemplate, ReportVersion, ResultSet, ResultVersion
 from ..templates_config import (
@@ -119,6 +120,9 @@ def build_workbook(
     for version in versions:
         by_reading.setdefault(version.result.reading_id, []).append(version)
 
+    # 016 FR-007: provenance is read once per file, not once per row.
+    provenance = provenance_for_file(result_set.source_file) if internal else {}
+
     row = 5
     for sequence, rows in enumerate(by_reading.values(), start=1):
         reading = rows[0].result.reading
@@ -164,6 +168,9 @@ def build_workbook(
             sheet.cell(
                 row=row, column=base + 6, value=own.get("uncertainty_text", "") or None
             )
+            sources, dilutions = _retest_notes(provenance, raw_sample_id, rows)
+            sheet.cell(row=row, column=base + 7, value=sources or None)
+            sheet.cell(row=row, column=base + 8, value=dilutions or None)
             if own.get("needs_dilution"):
                 sheet.cell(row=row, column=base + 1, value="retest_or_dilution_required")
         row += 1
@@ -174,6 +181,23 @@ def build_workbook(
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
+
+
+def _retest_notes(provenance: dict, raw_sample_id: str, rows: list[ResultVersion]):
+    """Per-element reading source and dilution, empty when nothing was recorded."""
+    sources: list[str] = []
+    dilutions: list[str] = []
+    for version in rows:
+        element = version.result.element
+        entry = provenance.get((raw_sample_id, element))
+        if not entry:
+            continue
+        if entry.get("selected_reading_id"):
+            sources.append(f"{element}: row {entry['selected_row']}")
+        if entry.get("dilution_factor"):
+            factor = Decimal(entry["dilution_factor"]).normalize()
+            dilutions.append(f"{element}: x{format(factor, 'f')} {entry['dilution_unit']}".strip())
+    return "; ".join(sources), "; ".join(dilutions)
 
 
 def _display(version: ResultVersion) -> dict:

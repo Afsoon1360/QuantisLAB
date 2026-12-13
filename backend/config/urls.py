@@ -29,4 +29,5 @@ urlpatterns = [
     path('api/reports/', include('apps.reporting.api.report_urls')),
     path('api/samples/', include('apps.samples.api.urls')),
     path('api/lab/', include('apps.labconfig.api.urls')),
+    path('api/retest/', include('apps.retest.api.urls')),
 ]

@@ -46,7 +46,7 @@
 
 | آزمون | سناریو | گام | فایل تست پیشنهادی | وضعیت |
 |---|---|---|---|---|
-| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶. نمایش (۰۱۳): ردیف فقط `retest.required=true` و پیوند غیرفعال به پلن ۰۱۶ می‌گیرد؛ هیچ مدل/مسیر موازی ساخته نشد (`test_retest_request_link.py`). ۰۱۵: حد بالا/پایین عنصر ثبت می‌شود و `format_result` وضعیت `above` را می‌دهد؛ `review_only` یعنی «نیازمند رقیق‌سازی» و بدون نشانهٔ `>` (`test_qualifier_policy.py`) |
+| A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶ ساخته شد (۲۶ تست، بخش «شواهد پلن ۰۱۶»). نمایش (۰۱۳): ردیف فقط `retest.required=true` و پیوند غیرفعال به پلن ۰۱۶ می‌گیرد؛ هیچ مدل/مسیر موازی ساخته نشد (`test_retest_request_link.py`). ۰۱۵: حد بالا/پایین عنصر ثبت می‌شود و `format_result` وضعیت `above` را می‌دهد؛ `review_only` یعنی «نیازمند رقیق‌سازی» و بدون نشانهٔ `>` (`test_qualifier_policy.py`) |
 | A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` + `test_status_gate.py` + `test_mapping_conflict.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): پیش از تأیید نگاشت پیش‌نویس می‌ماند و فایل در `NEEDS_MAPPING` است؛ پس از تأیید همهٔ شناسه‌ها فایل `READY_FOR_QC` می‌شود؛ هر تغییر رویداد جدا در `MappingEvent` دارد؛ تعارض بین دو فایل آشکار و بدون حل خودکار می‌ماند؛ تطبیق فقط متنی و حساس به حروف است |
 | A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | **PARTIAL — بازتولید با fixture ساختگی پاس شد** (پردازش دوم: ۰ رکورد تازه و مقادیر یکسان)؛ PASS نهایی با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ |
 | A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py`، `test_missing_value_blank.py` | **PASS در سطح ساختار (۰۰۶)** — ترتیب ۲۷ عنصر از قالب، واحد در سطر ۲، `Sample NO.`/`Lab. NO.`، سلول ناموجود خالی؛ قالب نهایی هنوز تأیید مسئول فنی ندارد (T024). ۰۱۵: ستون‌های «Limit status» و «Uncertainty» به شیت داخلی اضافه شد، شیت مشتری بی‌تغییر ماند، و گزارش بدون حد پایین گزارش صادر نمی‌شود |
@@ -204,6 +204,23 @@
 
 > آزمون با دادهٔ ساختگی و برچسب‌دار (`tests/fixtures/*`) اجرا شد. صفحه یا رابط کاربری تازه‌ای در این پلن ساخته نشد؛ پیش‌نویس سیاست و مقادیر حد هنوز از API و پنل ۰۱۲ وارد می‌شوند و باید توسط مسئول فنی پر شوند. Q12–Q14 باز است: تا آن زمان هر چهار سیاست «تعریف‌نشده» است و گزارش هیچ `<`/`>` تولید نمی‌کند.
 
+## شواهد پلن ۰۱۶ — چرخهٔ رقیق‌سازی و آزمون تکراری (۶ دسامبر ۲۰۲۶)
+
+| موضوع | شاهد | وضعیت |
+|---|---|---|
+| حفظ قرائت اولیه (A10) | `DilutionEvent.base_reading`، `RetestRequest.base_reading` و `ReadingSelection.selected_reading` همه `PROTECT`؛ حذف قرائت پایه `ProtectedError` می‌دهد (`test_the_first_reading_cannot_be_deleted`) | **PASS** |
+| عامل رقیق‌سازی (SC-004) | `CheckConstraint` مثبت‌بودن عامل و بررسی سرویس؛ صفر، منفی و واحد خالی با کد پایدار رد می‌شوند (`test_dilution_validation.py`) | **PASS** |
+| علت و کاربر | رقیق‌سازی، درخواست تکرار و انتخاب بدون علت رد می‌شوند؛ هر ردیف `actor`/`requested_by`/`recorded_by` دارد | **PASS** |
+| انتخاب قرائت (SC-002) | انتخاب تازه ردیف قبلی را `superseded_at` می‌کند و حذف نمی‌کند؛ دو قرائت هر دو باقی می‌مانند (`test_a_new_selection_supersedes_instead_of_deleting`) | **PASS** |
+| یکتایی انتخاب فعال | قید جزئی `uniq_active_selection_per_element` روی `(cycle, element)` با شرط `superseded_at IS NULL` | **PASS** |
+| فقط‌افزودنی بودن | بازنویسی `DilutionEvent`/`RetestReading`/`RetestCycle` و حذف `ReadingSelection` با `RetestError` رد می‌شود | **PASS** |
+| بازپردازش نسخه‌دار (FR-008) | دو نسخهٔ روش روی یک مقدار → دو `ResultValue`؛ `official_value` قبلی ثابت و بازنویسی آن `ImmutableTraceError` (`test_no_silent_replace.py`) | **PASS** |
+| ارجاع در گزارش (FR-007) | ستون‌های «Reading source» و «Dilution» در شیت داخلی از نگاشت تأییدشده پر می‌شوند؛ شیت مشتری بی‌تغییر | **PASS (شیت داخلی)** |
+| چرخهٔ باز/بسته | بستن بدون قرائت مجدد ۴۰۹ `cycle_without_result`؛ چرخهٔ بسته رکورد تازه نمی‌پذیرد (`cycle_closed`) | **PASS** |
+| مجوز (A34) | رقیق‌سازی و درخواست با `import.upload`؛ انتخاب قرائت با `results.approve`؛ اپراتور روی `/api/retest/select` ۴۰۳ | **PASS** |
+
+> داده‌ها فقط از `tests/fixtures/retest_data.py` و `tests/fixtures/engine_data.py` با نام `SYN-RT-*`/`synthetic-*` می‌آیند. پنل `RetestCyclePanel` فقط `tsc`/`vite build` شده و در مرورگر باز نشده است. PASS نهایی A10 با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ می‌ماند.
+
 ## قواعد ثبت نتیجه
 
 1. وضعیت هر ردیف فقط با خروجی واقعی اجرا (`pytest -q` یا مدرک آزمون دستی امضاشده) از `NOT RUN` به `PASS`/`FAIL` تغییر می‌کند.
@@ -225,7 +242,7 @@
 | ۰۱۳ | A19، A28، بخشی از A10، A34 — شواهد در بخش پیشین ثبت شد |
 | ۰۱۴ | A14، A25 (نمایش/دانلود) — شواهد در بخش پیشین ثبت شد |
 | ۰۱۵ | A10، A14، A23 (سیاست نمایش) — شواهد در بخش پیشین ثبت شد |
-| ۰۱۶ | A10 (کامل)، بخشی از A19 |
+| ۰۱۶ | A10 (کامل)، بخشی از A19 — شواهد در بخش پیشین ثبت شد |
 | ۰۱۷ | A17، A18، A21 |
 | ۰۱۸ | A15، A18 |
 | ۰۲۰ | A22، A25 |

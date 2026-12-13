@@ -497,6 +497,47 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۸. اجرای پلن ۰۱۶ — چرخهٔ رقیق‌سازی و آزمون تکراری (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **اپ تازه** — `backend/apps/retest/` با `models.py`، `services.py`، `permissions.py`، `api/` و `admin.py` فقط‌خواندنی؛ در `INSTALLED_APPS` و `config/urls.py` ثبت شد.
+۲. **مدل‌ها** — `RetestCycle` (باز/بسته، دلیل بستن، نسخهٔ روش)، `DilutionEvent` (قرائت پایه، عامل، مقدار، واحد، علت، کاربر)، `RetestRequest`, `RetestReading` (مقدار یا ردیف قرائت، دستگاه) و `ReadingSelection` (قرائت انتخاب‌شده، قرائت جایگزین، دلیل، کاربر).
+۳. **قیدها** — یک چرخهٔ باز برای هر نمونه؛ عامل رقیق‌سازی مثبت؛ واحد/علت/عنصر اجباری؛ یک انتخاب فعال در هر `(cycle, element)` با قید جزئی؛ تنها تغییر مجاز روی انتخاب، یک گام رو‌به‌جلو (`superseded_at`).
+۴. **سرویس‌ها** — `open_cycle`، `record_dilution` (با هشدار غیرمسدودکننده برای مقدار زیر حد بالا)، `request_retest`، `record_retest_reading`، `select_reading`، `close_cycle`، `provenance` و `provenance_for_file`.
+۵. **API** — `POST/GET /api/retest/cycles`، `GET /api/retest/cycles/{id}`، `POST /api/retest/cycles/{id}/close`، `POST /api/retest/dilutions`، `/requests`، `/readings`، `/select`.
+۶. **گزارش** — دو ستون «Reading source» و «Dilution» به انتهای `INTERNAL_EXTRA_COLUMNS` اضافه شد و در `exporter.py` از نگاشت تأییدشده پر می‌شود؛ شیت مشتری بی‌تغییر.
+۷. **فرانت** — `frontend/src/api/retest.ts` و `frontend/src/pages/review/RetestCyclePanel.tsx` (فرم رقیق‌سازی، درخواست/ثبت قرائت مجدد، انتخاب قرائت، بستن چرخه) در پایین صفحهٔ `/review` نصب شد.
+۸. **مهاجرت** — `apps/retest/migrations/0001_initial.py`.
+۹. **تست‌ها** — `tests/retest/test_dilution_validation.py` (۹)، `test_reading_selection.py` (۸)، `test_no_silent_replace.py` (۹)؛ کل ۲۶ تست تازه.
+
+### تصمیم‌های اجرا
+
+- **لنگر نمونه** → `apps.imports.models.Sample`، چون نگاشت شناسه و گزارش همین مدل را می‌شناسند.
+- **نسخهٔ روش روی چرخه** → برای هشدار «زیر حد» لازم است؛ بدون آن هیچ نسخه‌ای حدس زده نمی‌شود.
+- **مجوز** → ثبت با `import.upload`، انتخاب قرائت با `results.approve`.
+- **بدون تضریب خودکار** → عامل فقط ثبت می‌شود؛ مقدار تازه از قرائت مجدد می‌آید.
+- **FR-008 بدون کد تازه** → یکتایی `(measured_value, method_version)` و قفل `official_value` در موتور ۰۰۵ بازپردازش را به نسخهٔ نتیجهٔ تازه می‌برد.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/retest -q` | **26 passed** |
+| `pytest tests -q` | **413 passed** (۳۸۷ + ۲۶) |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | مهاجرت ۰۱۶ ساخته شد؛ بدون تغییر باقی‌مانده |
+| `npm run build` (frontend) | موفق؛ فقط هشدار حجم chunk |
+
+### آنچه بررسی نشد
+
+- پنل `RetestCyclePanel` در مرورگر باز و کلیک نشد؛ فقط `tsc`/`vite build` اجرا شد.
+- آزمون A10 با دادهٔ واقعی بی‌نام و امضای مسئول فنی باز است (پلن ۰۲۲).
+- Q34–Q36 در `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md` منتظر پاسخ مسئول فنی است.
+
+---
+
 ## ۲۷. اجرای پلن ۰۱۵ — حدود اندازه‌گیری و سیاست اعداد (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد

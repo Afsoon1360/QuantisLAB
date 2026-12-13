@@ -34,6 +34,7 @@ import { formatDateTime } from '../../utils/format';
 import BulkApproveBar from './BulkApproveBar';
 import ChangeValueModal, { type ChangeFormValues } from './ChangeValueModal';
 import ResultsTable from './ResultsTable';
+import RetestCyclePanel from './RetestCyclePanel';
 import TraceDrawer from './TraceDrawer';
 
 const { Text, Title } = Typography;
@@ -347,6 +348,8 @@ export default function RunReviewPage() {
           onChange={setPage}
         />
       ) : null}
+
+      <RetestCyclePanel />
 
       <TraceDrawer row={traceRow} onClose={() => setTraceRow(null)} />
       <ChangeValueModal
