@@ -2,6 +2,8 @@ from django.contrib import admin
 
 from .models import (
     Case,
+    DeviceListExport,
+    DeviceListTemplate,
     Project,
     ReceptionCounter,
     Sample,
@@ -67,3 +69,22 @@ class TestRequestAdmin(_ReadOnlyAdmin):
 class SampleStatusEventAdmin(_ReadOnlyAdmin):
     list_display = ("sample", "from_status", "to_status", "actor", "created_at")
     list_filter = ("to_status",)
+
+
+@admin.register(DeviceListTemplate)
+class DeviceListTemplateAdmin(_ReadOnlyAdmin):
+    list_display = ("code", "version_number", "status", "approved_by", "created_at")
+    list_filter = ("status",)
+
+
+@admin.register(DeviceListExport)
+class DeviceListExportAdmin(_ReadOnlyAdmin):
+    list_display = (
+        "export_format",
+        "row_count",
+        "excluded_voided",
+        "template",
+        "created_by",
+        "created_at",
+    )
+    list_filter = ("export_format",)

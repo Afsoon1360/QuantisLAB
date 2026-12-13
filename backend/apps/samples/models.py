@@ -223,6 +223,138 @@ class TestRequest(models.Model):
         )
 
 
+class DeviceListTemplate(models.Model):
+    """A versioned column set of the instrument list (018 FR-003).
+
+    The approved version never changes: a different column order or set is a new
+    draft version, and only the scientific role may approve it. Until the device
+    format is approved (Q15), the general template is issued with a plain warning.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "پیش‌نویس"
+        APPROVED = "approved", "تأییدشده"
+        RETIRED = "retired", "منسوخ"
+
+    code = models.CharField(max_length=40, default="general")
+    version_number = models.PositiveIntegerField(default=1)
+    columns = models.JSONField(default=list)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.DRAFT
+    )
+    is_general = models.BooleanField(
+        default=True,
+        help_text="قالب عمومی؛ برای دستگاه آزموده و تأیید نشده است.",
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    retired_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("code", "-version_number")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("code", "version_number"),
+                name="uniq_device_template_version",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(version_number__gte=1),
+                name="device_template_version_positive",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} v{self.version_number} ({self.status})"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            stored = (
+                type(self)
+                .objects.filter(pk=self.pk)
+                .values("columns", "code", "version_number", "status")
+                .first()
+            )
+            if stored and stored["status"] in (
+                self.Status.APPROVED,
+                self.Status.RETIRED,
+            ):
+                if (
+                    list(self.columns) != list(stored["columns"])
+                    or self.code != stored["code"]
+                    or self.version_number != stored["version_number"]
+                ):
+                    raise SampleError(
+                        "template_locked",
+                        "نسخهٔ تأییدشده/منسوخ قالب تغییر نمی‌کند؛ نسخهٔ جدید بسازید.",
+                    )
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise SampleError(
+            "template_not_deletable", "نسخهٔ قالب حذف نمی‌شود؛ آن را منسوخ کنید."
+        )
+
+
+class DeviceListExport(models.Model):
+    """One issued instrument list: filters, actor, time, size, hash and counts (FR-007)."""
+
+    class Format(models.TextChoices):
+        CSV = "csv", "CSV"
+        XLSX = "xlsx", "XLSX"
+
+    template = models.ForeignKey(
+        DeviceListTemplate,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="exports",
+    )
+    export_format = models.CharField(max_length=8, choices=Format.choices)
+    filters = models.JSONField(default=dict, blank=True)
+    row_count = models.PositiveIntegerField(default=0)
+    excluded_voided = models.PositiveIntegerField(default=0)
+    file_sha256 = models.CharField(max_length=64)
+    file_name = models.CharField(max_length=200)
+    export_label = models.CharField(max_length=200, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise SampleError("append_only", "رکورد خروجی فهرست فقط افزودنی است.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise SampleError("append_only", "رکورد خروجی فهرست حذف نمی‌شود.")
+
+    def __str__(self) -> str:
+        return f"device list {self.export_format} {self.row_count} rows"
+
+
 class SampleStatusEvent(models.Model):
     """Append-only record of one status step of a sample (FR-002, constitution §7)."""
 

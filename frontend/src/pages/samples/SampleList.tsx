@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Input, Space, Table, Tag, Typography, message } from 'antd';
 import type { TableProps } from 'antd';
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { BarcodeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 
 import {
@@ -12,6 +12,9 @@ import {
 } from '../../api/samples';
 import LatinText from '../../components/LatinText';
 import { formatDateTime } from '../../utils/format';
+import CopyCodeButton from './CopyCodeButton';
+import DeviceListPanel from './DeviceListPanel';
+import LabelPreview from './LabelPreview';
 import SampleForm from './SampleForm';
 
 const { Text, Title } = Typography;
@@ -25,7 +28,9 @@ export const STATUS_COLORS: Record<SampleStatus, string> = {
   voided: 'default',
 };
 
-const columns: TableProps<SampleSearchHit>['columns'] = [
+const columnsFor = (
+  onLabel: (row: SampleSearchHit) => void,
+): TableProps<SampleSearchHit>['columns'] => [
   {
     title: 'شمارهٔ پذیرش',
     dataIndex: 'reception_number',
@@ -74,6 +79,24 @@ const columns: TableProps<SampleSearchHit>['columns'] = [
         <Tag color={status === 'draft' ? 'orange' : 'green'}>{row.mapping_label}</Tag>
       ),
   },
+  {
+    title: 'کپی و برچسب',
+    key: 'actions',
+    width: 210,
+    render: (_value, row) => (
+      <Space size={4}>
+        <CopyCodeButton code={row.reception_number} />
+        <Button
+          size="small"
+          type="text"
+          icon={<BarcodeOutlined />}
+          onClick={() => onLabel(row)}
+        >
+          برچسب
+        </Button>
+      </Space>
+    ),
+  },
 ];
 
 /**
@@ -86,6 +109,8 @@ export default function SampleList() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [labelSample, setLabelSample] = useState<SampleSearchHit | null>(null);
+  const columns = useMemo(() => columnsFor(setLabelSample), []);
 
   const search = useCallback(async (text: string) => {
     if (!text.trim()) {
@@ -149,6 +174,15 @@ export default function SampleList() {
           pagination={rows.length > 20 ? { pageSize: 20 } : false}
         />
       </Card>
+
+      <DeviceListPanel />
+
+      <LabelPreview
+        open={labelSample !== null}
+        sampleId={labelSample?.id ?? 0}
+        code={labelSample?.reception_number ?? ''}
+        onClose={() => setLabelSample(null)}
+      />
 
       <SampleForm
         open={formOpen}

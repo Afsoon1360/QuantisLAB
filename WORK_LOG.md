@@ -497,6 +497,46 @@ manage.py check                                                → no issues
 
 ---
 
+## ۳۰. اجرای پلن ۰۱۸ — فهرست دستگاه و برچسب‌ها (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **مدل‌ها** — `DeviceListTemplate` (کد، شمارهٔ نسخه، ستون‌ها، وضعیت، تأییدکننده) و `DeviceListExport` (قالب، فیلترها، شمار ردیف، شمار باطل حذف‌شده، نام و SHA-256 فایل، سازنده، زمان).
+۲. **سرویس** — `backend/apps/samples/export/device_list.py`: `validate_columns`، `active_template`، `create_template_version`، `approve_template`، `build_device_list` (CSV/XLSX در حافظه) و `label_svg` (QR محلی با `segno`).
+۳. **API** — `api/device_list.py`: `GET samples/device-list/`، `GET/POST samples/device-list/templates/`، `POST .../templates/<pk>/approve/`، `GET .../device-list/exports/`، `GET samples/<pk>/label.svg`.
+۴. **مهاجرت** — `apps/samples/migrations/0003_devicelisttemplate_devicelistexport_and_more.py`.
+۵. **فرانت** — `api/deviceList.ts`، `DeviceListPanel.tsx` (فیلترها، دریافت فایل، نسخهٔ قالب، سابقهٔ خروجی)، `CopyCodeButton.tsx`، `LabelPreview.tsx`؛ هر دو در جدول `SampleList` نصب شدند.
+۶. **تست‌ها** — `tests/samples/test_device_list_export.py` (۱۱ تست).
+
+### تصمیم‌های اجرا
+
+- **QR در سرور با `segno`** — خالص پایتون، MIT، بدون شبکه؛ به `requirements.lock.txt` اضافه شد. هیچ بستهٔ npm اضافه نشد.
+- **`file_format` به‌جای `format`** — پارامتر `format` در DRF برای مذاکرهٔ محتوا رزرو است و ۴۰۴ می‌داد.
+- **فایل ذخیره نمی‌شود** — بایت‌ها یک‌بار فرستاده می‌شوند؛ `DeviceListExport` هش و شمارش را نگه می‌دارد.
+- **نسخهٔ تأییدشده قفل** — تغییر ستون‌ها `template_locked` می‌دهد؛ نسخهٔ تازه شمارهٔ بعدی می‌گیرد و نسخهٔ قبلی `retired` می‌شود.
+- **`lab_no` = `client_reference`** — شناسهٔ طرف مشتری که اپراتور در دستگاه وارد می‌کند.
+- **هشدار داخل فایل** — خط اول CSV و ردیف اول XLSX؛ قابل خاموش‌کردن نیست (SC-002).
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/samples -q` | **54 passed** |
+| `pytest tests -q` | **447 passed** (۴۳۶ + ۱۱) |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+| `npm run build` (frontend) | موفق؛ فقط هشدار حجم chunk |
+| بازرسی `dist` | هیچ آدرس خارجی زمان‌اجرا نبود (فقط رشته‌های خطا) |
+
+### آنچه بررسی نشد
+
+- فایل فهرست در نرم‌افزار دستگاه بار نشد؛ آزمون واقعی دستگاه انجام نشده و Q40 باز است.
+- کپی کد و چاپ برچسب در مرورگر کلیک نشد؛ فقط build و تست SVG انجام شد.
+- Q40 و Q41 در `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md` منتظر پاسخ مسئول فنی است.
+
+---
+
 ## ۲۹. اجرای پلن ۰۱۷ — پیگیری نمونه، درخواست آزمون و پرونده (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد
