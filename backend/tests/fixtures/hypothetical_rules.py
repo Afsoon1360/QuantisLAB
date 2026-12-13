@@ -10,9 +10,12 @@ from decimal import Decimal
 
 from apps.rules.models import (
     CorrectionRuleVersion,
+    MeasurementLimit,
     MethodVersion,
     MethodWavelength,
+    NumberPolicy,
     QcRuleVersion,
+    QualifierPolicy,
     ReferenceMaterial,
     ReferenceValue,
 )
@@ -57,6 +60,64 @@ def add_wavelength(
         base_wavelength_nm=Decimal(wavelength_nm),
         unit=unit,
         reason=LABEL,
+    )
+
+
+def build_limit(
+    method: MethodVersion,
+    *,
+    element: str = "Cu",
+    limit_kind: str = "low_report",
+    value: str = "0.01",
+    unit: str = "mg/L",
+    meaning_confirmed: bool = False,
+    note: str = LABEL,
+) -> MeasurementLimit:
+    """A synthetic limit row for a *draft* method; labelled, never lab approved."""
+    return MeasurementLimit.objects.create(
+        method_version=method,
+        element=element,
+        limit_kind=limit_kind,
+        value=Decimal(str(value)),
+        unit=unit,
+        meaning_confirmed=meaning_confirmed,
+        note=note,
+    )
+
+
+def build_number_policy(
+    method: MethodVersion,
+    *,
+    element: str = "Cu",
+    significant_digits: int = 3,
+    rounding_mode: str = "half_up",
+    uncertainty_text: str = "",
+) -> NumberPolicy:
+    return NumberPolicy.objects.create(
+        method_version=method,
+        element=element,
+        significant_digits=significant_digits,
+        rounding_mode=rounding_mode,
+        uncertainty_text=uncertainty_text,
+        note=LABEL,
+    )
+
+
+def build_qualifier_policy(
+    method: MethodVersion,
+    *,
+    under_limit_style: str = "undefined",
+    over_limit_style: str = "undefined",
+    negative_behavior: str = "undefined",
+    zero_behavior: str = "undefined",
+) -> QualifierPolicy:
+    return QualifierPolicy.objects.create(
+        method_version=method,
+        under_limit_style=under_limit_style,
+        over_limit_style=over_limit_style,
+        negative_behavior=negative_behavior,
+        zero_behavior=zero_behavior,
+        note=LABEL,
     )
 
 

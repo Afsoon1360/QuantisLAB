@@ -497,6 +497,66 @@ manage.py check                                                → no issues
 
 ---
 
+## ۲۷. اجرای پلن ۰۱۵ — حدود اندازه‌گیری و سیاست اعداد (۶ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+۱. **چهار حد جدا** — `MeasurementLimit` در `backend/apps/rules/models.py` با یکتایی `(method_version, element, limit_kind)`، واحد اجباری، مقدار نامنفی و انواع `mdl`، `loq`، `low_report`، `high_linear`. برچسب تا تأیید مسئول فنی «حد گزارش فعلی» است (`meaning_confirmed`).
+۲. **سیاست اعداد** — `NumberPolicy` برای هر عنصر: ۱ تا ۶ رقم معنادار، روش گرد‌کردن و متن عدم قطعیت اختیاری.
+۳. **سیاست نمایش** — `QualifierPolicy` برای هر نسخهٔ روش: سبک زیر حد، سبک بالای حد، رفتار مقدار منفی و رفتار صفر؛ پیش‌فرض هر چهار «تعریف‌نشده».
+۴. **سرویس حدود** — `backend/apps/rules/limits.py`: اعتبارسنجی واحد و ترتیب حدها، `limit_status` (`below`/`within`/`above`/`unknown`)، برچسب خنثی، `missing_report_limits` و `snapshot_limits`.
+۵. **لایهٔ نمایش** — `backend/apps/reporting/services/formatting.py`: `round_significant` (فقط کپی) و `format_result` که متن، نشانهٔ `<`/`>`، پرچم منفی و «نیازمند رقیق‌سازی» را برمی‌گرداند.
+۶. **خروجی** — `exporter.py` مقدار را از `format_result` می‌نویسد؛ نشانهٔ `<`/`>` متن می‌ماند و مقدار ساده عدد. شیت داخلی دو ستون تازه گرفت: «Limit status» و «Uncertainty».
+۷. **دروازهٔ انتشار و snapshot** — `issue_report()` بدون «حد پایین گزارش» هر عنصر با `limit_not_defined` متوقف می‌شود و `limits_snapshot` را در `ReportVersion` ثابت می‌کند.
+۸. **API** — `GET/POST /api/rules/methods/{id}/limits`، `.../number-policy` و `.../qualifier-policy` با مجوز `technical_manager` و رویداد `limit_changed`/`policy_changed`.
+۹. **تست‌ها** — `tests/rules/test_limits_validation.py` (۱۲)، `tests/rules/test_limit_snapshot_in_report.py` (۳)، `tests/reporting/test_qualifier_policy.py` (۱۱)، `tests/reporting/test_number_formatting.py` (۷).
+
+### تصمیم‌های اجرا
+
+1. **سرویس در `apps/rules/limits.py`** — ماژول `services.py` وجود دارد و ساخت پوشهٔ هم‌نام importهای موجود را می‌شکست؛ منطق تازه جدا ماند.
+2. **دروازهٔ انتشار در `issue_report()` نه در `build_workbook()`** — تابع ساخت فایل برای پیش‌نمایش هم استفاده می‌شود؛ فقط صدور رسمی مسدود می‌شود.
+3. **سیاست نمایش نسخه‌محور است** (`OneToOneField` با نسخهٔ روش) — ارقام و عدم قطعیت عنصر‌محور ماند.
+4. **حد و سیاست فقط روی پیش‌نویس نوشته می‌شوند** — نسخهٔ مصوب قفل می‌ماند و تغییر یعنی پیش‌نویس جدید.
+5. **مقدار منفی هرگز صفر نمی‌شود** — با `negative_behavior=report_raw` با علامت خودش نوشته می‌شود و همیشه پرچم `negative` دارد.
+
+### چک‌ها (خروجی واقعی)
+
+```text
+pytest tests -q                                 → 387 passed (پیش از این پلن: 356)
+pytest tests/rules tests/reporting -q           → 146 passed
+ruff check --select E4,E7,E9,F,B apps tests     → All checks passed
+manage.py check                                 → System check identified no issues
+makemigrations rules reporting                  → rules/0003_… و reporting/0002_reportversion_limits_snapshot
+```
+
+### تغییر آزمایش‌های موجود
+
+هیچ تست قبلی حذف یا سست نشد. `tests/fixtures/report_data.py` بازنویسی شد تا روش را پیش‌نویس بسازد، حد «حد پایین گزارش» را ثبت کند و سپس مصوب کند؛ بدون این تغییر، گزارش fixture با دروازهٔ تازهٔ FR-008 مسدود می‌شد.
+
+### آنچه بررسی نشد
+
+- **رابط کاربری برای ورود حد و سیاست ساخته نشد** (طبق دامنهٔ پلن، بک‌اند بود)؛ تا اضافه‌شدن فرم در پنل ۰۱۲، مقدارها فقط از API وارد می‌شوند.
+- **هیچ حد یا رقم واقعی آزمایشگاه ثبت نشد**؛ تست‌ها با fixture ساختگی و برچسب‌دار (`HYPOTHETICAL APPROVED RULE - NOT LAB APPROVED`) اجرا شدند.
+- **رفتار گزارش با مقدارهای واقعی زیر/بالای حد دیده نشد**؛ فقط سلول‌های XLSX و خروجی سرویس آزموده شدند.
+
+### فایل‌های تغییریافته
+
+- `backend/apps/rules/models.py` (`MeasurementLimit`, `NumberPolicy`, `QualifierPolicy`, دو اکشن رویداد)
+- `backend/apps/rules/limits.py` (نو)، `backend/apps/rules/api/limits.py` (نو)، `api/serializers.py`، `api/urls.py`
+- `backend/apps/rules/migrations/0003_…`، `backend/apps/reporting/migrations/0002_reportversion_limits_snapshot.py`
+- `backend/apps/reporting/models.py` (`limits_snapshot`)، `reporting/services/formatting.py` (نو)، `reporting/services/exporter.py`، `reporting/services/issue.py`، `reporting/templates_config.py`
+- `backend/tests/rules/test_limits_validation.py`، `test_limit_snapshot_in_report.py`، `backend/tests/reporting/test_qualifier_policy.py`، `test_number_formatting.py`
+- `backend/tests/fixtures/hypothetical_rules.py`، `backend/tests/fixtures/report_data.py`
+- `specs/015-…/tasks.md` و `spec.md`، `specs/FEATURE_INDEX.md`، `docs/ACCEPTANCE_TRACEABILITY_FA.md`، `docs/TEST_MATRIX.md`، `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md`
+
+### موارد باز
+
+- **Q12–Q14** با استقرار مدل‌ها بازتر نشدند: مسئول فنی باید هر چهار حد، ارقام معنادار و سیاست نمایش را وارد کند. تا آن زمان هر سیاست «تعریف‌نشده» است و صدور گزارش بدون «حد پایین گزارش» مسدود می‌ماند.
+- **Q31–Q33** تازه ثبت شد: کدام حدها اجباری‌اند، روش گرد‌کردن، و رفتار حد بالای خطی.
+- **فرم رابط کاربری** برای این سه منبع در پنل ۰۱۲ ساخته نشده است؛ ورود داده فعلاً از API است.
+
+---
+
 ## ۲۶. اجرای پلن ۰۱۴ — داشبورد اول، روند QC و صفحهٔ گزارش (۶ دسامبر ۲۰۲۶)
 
 ### چه ساخته شد

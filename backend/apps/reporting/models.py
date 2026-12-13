@@ -175,6 +175,9 @@ class ReportVersion(models.Model):
     file_name = models.CharField(max_length=200, blank=True, default="")
     file_path = models.CharField(max_length=500, blank=True, default="")
     file_sha256 = models.CharField(max_length=64, blank=True, default="")
+    #: Frozen copy of the limits of the reported method versions (015 FR-007): a later
+    #: limit change never rewrites the numbers of an already issued report.
+    limits_snapshot = models.JSONField(default=dict, blank=True)
     template = models.ForeignKey(
         ExportTemplate, null=True, blank=True, on_delete=models.PROTECT, related_name="reports"
     )

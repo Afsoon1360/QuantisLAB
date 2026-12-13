@@ -130,6 +130,49 @@ class CorrectionRuleDraftSerializer(StrictSerializer):
     note = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
 
+class MeasurementLimitSerializer(StrictSerializer):
+    """One limit row; the kind is a declared choice, never free text (015 FR-001)."""
+
+    element = serializers.CharField(max_length=8)
+    limit_kind = serializers.ChoiceField(
+        choices=["mdl", "loq", "low_report", "high_linear"]
+    )
+    value = serializers.DecimalField(
+        max_digits=24, decimal_places=10, min_value=0
+    )
+    unit = serializers.CharField(max_length=32)
+    meaning_confirmed = serializers.BooleanField(required=False, default=False)
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class NumberPolicySerializer(StrictSerializer):
+    element = serializers.CharField(max_length=8)
+    significant_digits = serializers.IntegerField(min_value=1, max_value=6)
+    rounding_mode = serializers.ChoiceField(
+        choices=["half_up", "half_even"], required=False, default="half_up"
+    )
+    uncertainty_text = serializers.CharField(
+        max_length=200, required=False, allow_blank=True
+    )
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class QualifierPolicySerializer(StrictSerializer):
+    under_limit_style = serializers.ChoiceField(
+        choices=["undefined", "less_than_limit", "report_raw"], required=False
+    )
+    over_limit_style = serializers.ChoiceField(
+        choices=["undefined", "greater_than_limit", "review_only"], required=False
+    )
+    negative_behavior = serializers.ChoiceField(
+        choices=["undefined", "report_raw", "less_than_limit"], required=False
+    )
+    zero_behavior = serializers.ChoiceField(
+        choices=["undefined", "report_raw", "less_than_limit"], required=False
+    )
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
 class ReferenceMaterialSerializer(StrictSerializer):
     code = serializers.CharField(max_length=64)
     name = serializers.CharField(max_length=200, required=False, allow_blank=True)

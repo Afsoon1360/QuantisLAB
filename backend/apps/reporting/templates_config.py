@@ -13,7 +13,14 @@ ELEMENT_ORDER = (
 )
 
 CUSTOMER_COLUMNS = ("Seq.", "Sample NO.", "Lab. NO.")
-INTERNAL_EXTRA_COLUMNS = ("QC", "Correction", "Method version", "Source cell")
+INTERNAL_EXTRA_COLUMNS = (
+    "QC",
+    "Correction",
+    "Method version",
+    "Source cell",
+    "Limit status",
+    "Uncertainty",
+)
 
 CUSTOMER_SHEET = "Report"
 INTERNAL_SHEET = "Internal review"

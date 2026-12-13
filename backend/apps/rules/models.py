@@ -223,6 +223,215 @@ class MethodWavelength(models.Model):
         return f"{self.element} @ {self.base_wavelength_nm} nm"
 
 
+def _method_is_locked(method_version_id: int | None) -> bool:
+    if not method_version_id:
+        return False
+    status = (
+        MethodVersion.objects.filter(pk=method_version_id)
+        .values_list("status", flat=True)
+        .first()
+    )
+    return status in (MethodVersion.Status.APPROVED, MethodVersion.Status.RETIRED)
+
+
+class MeasurementLimit(models.Model):
+    """One of the four separate limits of a method element (015 FR-001).
+
+    The kind is stored as data and the label is neutral until the technical manager
+    marks the meaning confirmed: a row never asserts by itself that its value is the
+    laboratory's MDL. No default limit exists in code (FR-006).
+    """
+
+    class Kind(models.TextChoices):
+        MDL = "mdl", "حد تشخیص (MDL)"
+        LOQ = "loq", "حد کمّی‌سازی (LOQ)"
+        LOW_REPORT = "low_report", "حد پایین گزارش"
+        HIGH_LINEAR = "high_linear", "حد بالا (خطی/گزارش)"
+
+    method_version = models.ForeignKey(
+        MethodVersion, on_delete=models.CASCADE, related_name="limits"
+    )
+    element = models.CharField(max_length=8)
+    limit_kind = models.CharField(max_length=16, choices=Kind.choices)
+    value = models.DecimalField(max_digits=24, decimal_places=10)
+    unit = models.CharField(max_length=32)
+    meaning_confirmed = models.BooleanField(
+        default=False,
+        help_text="معنای این حد را مسئول فنی تأیید کرده است؛ تا آن زمان برچسب خنثی است.",
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("method_version", "element", "limit_kind")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("method_version", "element", "limit_kind"),
+                name="uniq_limit_per_element_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(value__gte=0), name="limit_value_non_negative"
+            ),
+            models.CheckConstraint(
+                condition=~Q(unit=""), name="limit_unit_required"
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            stored = (
+                type(self).objects.filter(pk=self.pk)
+                .values("value", "unit", "limit_kind", "element", "meaning_confirmed")
+                .first()
+            )
+            if stored is not None:
+                changed = (
+                    stored["value"] != self.value
+                    or stored["unit"] != self.unit
+                    or stored["limit_kind"] != self.limit_kind
+                    or stored["element"] != self.element
+                )
+                if changed and _method_is_locked(self.method_version_id):
+                    raise ImmutableVersionError(
+                        "حد روی نسخهٔ مصوب/منسوخ تغییر نمی‌کند؛ نسخهٔ جدید بسازید."
+                    )
+        elif _method_is_locked(self.method_version_id):
+            raise ImmutableVersionError(
+                "حد فقط روی نسخهٔ پیش‌نویس ثبت می‌شود؛ از نسخهٔ مصوب پیش‌نویس جدید بسازید."
+            )
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if _method_is_locked(self.method_version_id):
+            raise ImmutableVersionError("حذف حد از نسخهٔ مصوب مجاز نیست.")
+        return super().delete(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.element} {self.limit_kind}={self.value} {self.unit}"
+
+
+class NumberPolicy(models.Model):
+    """Significant digits and uncertainty text for one element; display only (FR-005)."""
+
+    ROUNDING_MODES = [
+        ("half_up", "نیم‌بالا"),
+        ("half_even", "نیم‌زوج (بانکر)"),
+    ]
+
+    method_version = models.ForeignKey(
+        MethodVersion, on_delete=models.CASCADE, related_name="number_policies"
+    )
+    element = models.CharField(max_length=8)
+    significant_digits = models.PositiveSmallIntegerField()
+    rounding_mode = models.CharField(
+        max_length=16, choices=ROUNDING_MODES, default="half_up"
+    )
+    uncertainty_text = models.CharField(max_length=200, blank=True, default="")
+    note = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("method_version", "element")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("method_version", "element"),
+                name="uniq_number_policy_per_element",
+            ),
+            models.CheckConstraint(
+                condition=Q(significant_digits__gte=1) & Q(significant_digits__lte=6),
+                name="number_policy_digits_1_to_6",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if _method_is_locked(self.method_version_id):
+            raise ImmutableVersionError(
+                "سیاست اعداد روی نسخهٔ مصوب تغییر نمی‌کند؛ نسخهٔ جدید بسازید."
+            )
+        return super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.element}: {self.significant_digits} digits"
+
+
+class QualifierPolicy(models.Model):
+    """How an under/over-limit, negative or zero value is displayed (FR-003).
+
+    Every choice starts at ``undefined``; an undefined policy never adds ``<``/``>``
+    and never converts a negative or zero value, so publication stays blocked until
+    the technical manager answers Q12–Q14.
+    """
+
+    UNDER_LIMIT_STYLES = [
+        ("undefined", "تعریف‌نشده"),
+        ("less_than_limit", "نمایش <حد"),
+        ("report_raw", "نمایش مقدار خام"),
+    ]
+    OVER_LIMIT_STYLES = [
+        ("undefined", "تعریف‌نشده"),
+        ("greater_than_limit", "نمایش >حد"),
+        ("review_only", "فقط نیازمند رقیق‌سازی/قرائت مجدد"),
+    ]
+    NEGATIVE_STYLES = [
+        ("undefined", "تعریف‌نشده"),
+        ("report_raw", "نمایش مقدار خام با پرچم منفی"),
+        ("less_than_limit", "نمایش <حد"),
+    ]
+    ZERO_STYLES = [
+        ("undefined", "تعریف‌نشده"),
+        ("report_raw", "نمایش صفر خام"),
+        ("less_than_limit", "نمایش <حد"),
+    ]
+
+    method_version = models.OneToOneField(
+        MethodVersion, on_delete=models.CASCADE, related_name="qualifier_policy"
+    )
+    under_limit_style = models.CharField(
+        max_length=24, choices=UNDER_LIMIT_STYLES, default="undefined"
+    )
+    over_limit_style = models.CharField(
+        max_length=24, choices=OVER_LIMIT_STYLES, default="undefined"
+    )
+    negative_behavior = models.CharField(
+        max_length=24, choices=NEGATIVE_STYLES, default="undefined"
+    )
+    zero_behavior = models.CharField(
+        max_length=24, choices=ZERO_STYLES, default="undefined"
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def is_defined(self) -> bool:
+        return all(
+            style != "undefined"
+            for style in (
+                self.under_limit_style,
+                self.over_limit_style,
+                self.negative_behavior,
+                self.zero_behavior,
+            )
+        )
+
+    def save(self, *args, **kwargs):
+        if _method_is_locked(self.method_version_id):
+            raise ImmutableVersionError(
+                "سیاست نمایش روی نسخهٔ مصوب تغییر نمی‌کند؛ نسخهٔ جدید بسازید."
+            )
+        return super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"qualifier policy for method {self.method_version_id}"
+
+
 class QcRuleVersion(VersionedRule):
     """A versioned QC criterion for one (element, level, type) domain.
 
@@ -381,6 +590,8 @@ class RuleApprovalEvent(models.Model):
         RETIRED = "retired", "منسوخ‌سازی"
         EXECUTION_MODE_CHANGED = "execution_mode_changed", "تغییر حالت اجرا"
         SECOND_EYE_OVERRIDE = "second_eye_override", "نقض اصل چشم دوم"
+        LIMIT_CHANGED = "limit_changed", "تغییر حد اندازه‌گیری"
+        POLICY_CHANGED = "policy_changed", "تغییر سیاست نمایش/اعداد"
 
     method_version = models.ForeignKey(
         MethodVersion,

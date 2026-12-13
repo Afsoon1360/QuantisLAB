@@ -21,6 +21,7 @@ from ..templates_config import (
     default_element_order,
 )
 from .anonymize import anonymize_text
+from .formatting import format_result
 
 
 class ExportError(Exception):
@@ -126,10 +127,15 @@ def build_workbook(
         sheet.cell(row=row, column=2, value=raw_sample_id)
         sheet.cell(row=row, column=3, value=_lab_no(result_set.source_file, raw_sample_id))
         values = {item.result.element: item for item in rows}
+        displays = {}
         for index, element in enumerate(elements):
             version = values.get(element)
+            if version is not None:
+                displays[element] = _display(version)
             cell = sheet.cell(
-                row=row, column=header_offset + index + 1, value=_cell_value(version)
+                row=row,
+                column=header_offset + index + 1,
+                value=_cell_value(version, displays.get(element)),
             )
             if version is not None and version.value is None:
                 cell.value = None
@@ -151,6 +157,15 @@ def build_workbook(
                 value=f"v{first.result.method_version.version_number}",
             )
             sheet.cell(row=row, column=base + 4, value=first.result.measured_value.source_cell)
+            own = displays.get(first.result.element, {})
+            # A defined limit status and the uncertainty text of the element; an empty
+            # text stays an empty cell, never zero (015 T019).
+            sheet.cell(row=row, column=base + 5, value=own.get("limit_status", ""))
+            sheet.cell(
+                row=row, column=base + 6, value=own.get("uncertainty_text", "") or None
+            )
+            if own.get("needs_dilution"):
+                sheet.cell(row=row, column=base + 1, value="retest_or_dilution_required")
         row += 1
 
     for index in range(1, header_offset + len(elements) + 1):
@@ -161,10 +176,23 @@ def build_workbook(
     return buffer.getvalue()
 
 
-def _cell_value(version: ResultVersion | None):
+def _display(version: ResultVersion) -> dict:
+    """Display form of a reported value; see ``services.formatting`` (015)."""
+    return format_result(
+        version.value,
+        method=version.result.method_version,
+        element=version.result.element,
+    )
+
+
+def _cell_value(version: ResultVersion | None, display: dict | None = None):
+    """A ``<``/``>`` mark stays text; a plain value stays a number, never a string."""
     if version is None:
         return None
-    return _decimal_or_none(version.value)
+    display = display or _display(version)
+    if display["qualifier"]:
+        return display["text"]
+    return _decimal_or_none(display["number"])
 
 
 def _decimal_or_none(value: Decimal | None):
