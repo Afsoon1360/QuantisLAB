@@ -205,11 +205,16 @@ def redact_record(
     sample=None,
     sample_id=None,
     reason: str = "",
-    actor=None,
+    requested_by=None,
+    approved_by=None,
     confirm: bool = False,
     **kwargs,
 ) -> RedactionRequest:
-    """Convenience used by the management command: request + approve in one call."""
+    """Request and approve one redaction for two different people.
+
+    The requester and the approver must be two distinct known users: a single
+    person can never ask for and approve the same redaction.
+    """
     if sample is None and sample_id is not None:
         from apps.samples.models import Sample as SampleModel
 
@@ -220,8 +225,12 @@ def redact_record(
         raise AuditError(
             "confirmation_required", "اجرای حذف بدون --confirm مجاز نیست."
         )
+    if requested_by is None:
+        raise AuditError("requester_required", "درخواست‌کنندهٔ حذف مشخص نیست.")
+    if approved_by is None:
+        raise AuditError("approver_required", "تأییدکنندهٔ دوم حذف مشخص نیست.")
     try:
-        request = request_redaction(sample=sample, reason=reason, actor=actor)
+        request = request_redaction(sample=sample, reason=reason, actor=requested_by)
     except AuditError as exc:
         if exc.code == "already_redacted":
             raise
@@ -234,7 +243,7 @@ def redact_record(
         else:
             raise
     return approve_redaction(
-        request=request, approver=actor, confirm=True
+        request=request, approver=approved_by, confirm=True
     )
 
 

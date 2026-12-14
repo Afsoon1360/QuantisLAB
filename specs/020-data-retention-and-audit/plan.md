@@ -10,7 +10,7 @@
 ## Technical Context
 
 - اپ جدید `backend/apps/audit/` برای سیاست، درخواست حذف و خروجی حسابرسی
-- دستور مدیریتی `manage.py retention_report` و `manage.py redact_record` (اجرای دستی، نه خودکار)
+- دستور مدیریتی `manage.py retention_report` و `manage.py redact_record --confirm --requested-by <user> --approved-by <user>` (اجرای دستی، نه خودکار؛ دو کاربر متفاوت اجباری)
 - تنظیم `LOGGING` با `RotatingFileHandler` در `config/settings.py`
 - بدون کتابخانهٔ جدید
 

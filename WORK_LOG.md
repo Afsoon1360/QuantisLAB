@@ -1,6 +1,6 @@
 # WORK_LOG — گزارش کار QuantisLAB
 
-**آخرین به‌روزرسانی:** ۲ آذر ۱۴۰۵ / ۲۳ نوامبر ۲۰۲۶
+**آخرین به‌روزرسانی:** ۲۳ آذر ۱۴۰۵ / ۱۴ دسامبر ۲۰۲۶
 **محدودهٔ این گزارش:** مرحله صفر (ممیزی/برنامه‌ریزی) + برش S2/S3 (آپلود امن، پارسر ساختاری، مدل‌ها، API، migration)
 
 > این فایل تجمعی است. هیچ نتیجهٔ آزمونی در آن ثبت نشده مگر با اجرای واقعی و خروجی قابل بازتولید.
@@ -1102,7 +1102,7 @@ manage.py check                                    → no issues
 4. **API** — `GET /api/audit/retention/report/` و `GET /api/audit/export?from=&to=` (هر دو فقط `admin`).
 5. **لاگ** — بخش `LOGGING` در `config/settings.py` با `RotatingFileHandler` (۵MB × ۵) و فیلتر `SensitiveDataFilter` در `apps/audit/filters.py`.
 6. **مهاجرت** — `apps/audit/migrations/0001_initial.py`.
-7. **تست** — `backend/tests/audit/__init__.py`؛ مجموعهٔ کامل `pytest tests -q` → ۴۴۷ passed (بدون تست تازه).
+7. **تست** — در این مرحله فقط `backend/tests/audit/__init__.py` وجود داشت و هیچ تستی برای `apps/audit` نوشته نشده بود؛ تست‌های واقعی در بخش ۳۲ نوشته و اجرا شدند.
 8. **مستندات** — `ops/README.md` توضیح ادعای مطلق نبود.
 
 ### تصمیم‌های اجرا
@@ -1117,7 +1117,7 @@ manage.py check                                    → no issues
 
 | چک | نتیجه |
 |---|---|
-| `pytest tests -q` | **447 passed** |
+| `pytest tests -q` | **۴۴۷ passed** (هیچ تستی برای `apps/audit` وجود نداشت) |
 | `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
 | `manage.py check` | بدون ایراد |
 | `makemigrations --check --dry-run` | No changes detected |
@@ -1125,6 +1125,47 @@ manage.py check                                    → no issues
 ### آنچه بررسی نشد
 
 - حذف روی دادهٔ واقعی انجام نشد (نیازمند تأیید مالک).
+- A22 (بازیابی) همچنان BLOCKED.
+
+---
+
+## ۳۲. آزمون واقعی پلن ۰۲۰ — نگهداری، حذف قانونی، لاگ و حسابرسی (۱۴ دسامبر ۲۰۲۶)
+
+### چرا این بخش نوشته شد
+
+بازبینی نشان داد پوشهٔ `backend/tests/audit/` فقط `__init__.py` داشت؛ یعنی هفت شرط پذیرش این پلن هیچ تست اجراشده‌ای نداشت و ادعای «۰ تست تازه» در بخش ۳۱ درست بود. این بخش تست‌ها را اضافه می‌کند، دو ایراد واقعی را رفع می‌کند و نتیجهٔ واقعی را ثبت می‌کند.
+
+### فایل‌های تازه
+
+- `backend/tests/audit/conftest.py` — fixture ساختگی و برچسب‌دار (`SYN-AUDIT-P…`، `SYN-BRINGER`، `SYN-REF-…`، تلفن نمونهٔ `09120000000`)؛ دو کاربر مجزا برای درخواست و تأیید.
+- `backend/tests/audit/test_retention_policy.py` — ۶ تست: بدون سیاست هیچ رکوردی واجد نیست؛ `days=None` یعنی «تعریف‌نشده»؛ مهلت ۹۰ روزه فقط رکورد ۴۰۰ روزه را فهرست می‌کند؛ رکورد بدون هویت کاندید نیست؛ گزارش هیچ داده‌ای را تغییر نمی‌دهد؛ endpoint فقط `admin` (۴۰۳ برای مسئول فنی، ۴۰۱ بی‌نشست).
+- `backend/tests/audit/test_redaction.py` — ۷ تست: بدون تأیید دوم رد؛ تأیید توسط همان درخواست‌کننده رد + `SecurityEvent`؛ پاک شدن چهار فیلد هویتی با ثابت ماندن شمارهٔ پذیرش، وضعیت، `accepted_at` و پروژه؛ ثبت `RedactionRequest` با درخواست‌کننده، تأییدکننده، دلیل و زمان؛ تکرار → `already_redacted`؛ دلیل اجباری؛ command بدون `--confirm` یا با یک نفر رد می‌شود.
+- `backend/tests/audit/test_audit_export.py` — ۲ تست: ادمین CSV با سرستون و SHA-256 برابر بدنه و ثبت `AuditExport`؛ اپراتور/بی‌نشست رد و هیچ خروجی‌ای ثبت نمی‌شود.
+- `backend/tests/audit/test_log_filter.py` — ۵ تست: کد ملی ۱۰رقمی، `password=`/`token:`، رشتهٔ ۲۴+ کاراکتری و دیکشنری `details` پاک می‌شوند؛ پیام ساده دست‌نخورده می‌ماند.
+
+### ایرادهای رفع‌شده
+
+1. **دستور `redact_record` همیشه رد می‌شد.** `--actor` هم درخواست‌کننده و هم تأییدکننده بود، پس گارد «چشم دوم» هر اجرای واقعی را با `second_eye_rejected` رد می‌کرد. اکنون دو گزینهٔ اجباری و متفاوت `--requested-by` و `--approved-by` دارد و نام کاربری ناشناس یا یکسان با `CommandError` رد می‌شود.
+2. **سرویس `redact_record` بدون کاربر هم حذف می‌کرد.** اگر هیچ کاربری داده نمی‌شد، هر دو طرف `None` بودند و گارد عبور می‌کرد. اکنون `requester_required` و `approver_required` برمی‌گرداند.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/audit -q` | **۲۰ passed** |
+| `pytest tests -q` | **۴۶۷ passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+
+### تصمیم ثبت‌شده
+
+حذف قانونی فقط با دو شخص واقعی و متفاوت انجام می‌شود؛ اگر درخواست‌کننده یا تأییدکننده معلوم نباشد، حذف انجام نمی‌شود. رویداد حذف همان `RedactionRequest` با وضعیت `completed` است و در خروجی حسابرسی هم می‌آید.
+
+### آنچه بررسی نشد
+
+- حذف روی دادهٔ واقعی اجرا نشد؛ همهٔ تست‌ها با دادهٔ ساختگی `SYN-*` روی دیتابیس تست اجرا شدند.
+- نوشتن فایل لاگ چرخشی در مسیر `C:\QuantisLAB_Runtime\logs` در تست بررسی نشد؛ فقط فیلتر `SensitiveDataFilter` و تنظیم `LOGGING` بررسی شد.
 - A22 (بازیابی) همچنان BLOCKED.
 
 ---

@@ -274,10 +274,12 @@
 | پاک‌سازی لاگ | کد ملی ۱۰رقمی، گذرواژه/توکن و رشته‌های ۲۴+ کاراکتر از پیام لاگ حذف می‌شوند |
 | خروجی حسابرسی | `GET /api/audit/export?from=&to=` CSV با ستون‌های `created_at,actor,action,resource,detail` و ثبت `AuditExport` |
 | مجوز | هر دو endpoint فقط برای `admin`؛ اپراتور/مسئول فنی → ۴۰۳ |
-| مدیریتی | `manage.py retention_report` (فقط‌خواندنی) و `manage.py redact_record --confirm` (اجباری) |
+| مدیریتی | `manage.py retention_report` (فقط‌خواندنی) و `manage.py redact_record --confirm --requested-by --approved-by` (دو کاربر متفاوت اجباری) |
 | ادعای مطلق نبود | `ops/README.md` بیان می‌کند هیچ ادعای «غیرقابل‌دستکاری مطلق» وجود ندارد |
 
 > دادهٔ تست فقط ساختگی (`SYN-*`)؛ هیچ حذف روی دادهٔ واقعی انجام نشد. A22 (بازیابی) همچنان نیازمند تمرین واقعی است.
+
+**شاهد اجرایی (۱۴ دسامبر ۲۰۲۶):** `backend/tests/audit/` با ۲۰ تست، `pytest tests/audit -q` → ۲۰ passed و `pytest tests -q` → ۴۶۷ passed. هر ردیف جدول بالا دست‌کم یک تست نام‌دار دارد، جز «لاگ چرخشی» (فقط تنظیم `LOGGING` بررسی شد، نه نوشتن فایل). حذف روی دادهٔ واقعی اجرا نشد.
 
 ## قواعد ثبت نتیجه
 
