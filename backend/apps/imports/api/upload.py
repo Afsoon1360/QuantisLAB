@@ -16,9 +16,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import CanUseImports
+from apps.labconfig.models import Instrument
 
 from ..models import AuditEvent, UploadedFile
-from ..parser.readings import parse_workbook
+from ..parser.profiles import ParserProfileError, get_profile
 from .files import file_list_payload
 from ..services.audit import record_audit
 from ..services.persist import mark_parse_failed, persist_parse_result
@@ -59,6 +60,35 @@ class ImportFileUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # 023 FR-001: a device without a tested importer never accepts an upload.
+        instrument_id = request.data.get("instrument")
+        if instrument_id:
+            instrument = Instrument.objects.filter(pk=instrument_id).first()
+            if instrument is None:
+                return Response(
+                    {"code": "instrument_not_found", "detail": "دستگاه یافت نشد."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not instrument.ready_for_import:
+                return Response(
+                    {
+                        "code": "instrument_not_ready",
+                        "detail": "برای این دستگاه واردکنندهٔ آزموده ثبت نشده است؛ "
+                        "آپلود مسدود شد و هیچ فایلی ذخیره نشد.",
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+        try:
+            profile = get_profile(
+                request.data.get("parser_profile") or request.data.get("profile")
+            )
+        except ParserProfileError as exc:
+            return Response(
+                {"code": exc.code, "detail": exc.message},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         try:
             # Reject an oversized body from its declared size before reading it.
             check_declared_size(getattr(upload, "size", None))
@@ -97,6 +127,8 @@ class ImportFileUploadView(APIView):
             sha256=digest,
             storage_path=stored_path,
             size_bytes=len(data),
+            parser_profile=profile.name,
+            parser_version=profile.version,
             duplicate_of=previous,
             uploaded_by=request.user if request.user.is_authenticated else None,
         )
@@ -136,7 +168,7 @@ class ImportFileUploadView(APIView):
             )
 
         try:
-            result = parse_workbook(workbook)
+            result = profile.parse(workbook)
         except ValueError as exc:
             mark_parse_failed(uploaded_file, str(exc))
             record_status_change(
@@ -188,6 +220,7 @@ class ImportFileUploadView(APIView):
                 "sha256": digest,
                 "parse_status": uploaded_file.parse_status,
                 "parser_version": uploaded_file.parser_version,
+                "parser_profile": uploaded_file.parser_profile,
                 "duplicate_of": previous.id if previous else None,
                 "sheets": [
                     {

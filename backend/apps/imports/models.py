@@ -12,6 +12,7 @@ from django.conf import settings
 from django.db import models
 
 from .parser.constants import KIND_LABELS, KIND_UNKNOWN, PARSER_VERSION, ROW_KINDS
+from .parser.profiles import DEFAULT_PROFILE
 from .parser.values import (
     EMPTY,
     GREATER_THAN,
@@ -40,6 +41,9 @@ class UploadedFile(models.Model):
     storage_path = models.CharField(max_length=500)
     size_bytes = models.BigIntegerField()
     parser_version = models.CharField(max_length=40, default=PARSER_VERSION)
+    # The instrument format that parsed this file (023 FR-005). A later profile with
+    # its own version never rewrites this value, so an old record stays reproducible.
+    parser_profile = models.CharField(max_length=40, default=DEFAULT_PROFILE)
     parse_status = models.CharField(
         max_length=20, choices=ParseStatus.choices, default=ParseStatus.UPLOADED
     )

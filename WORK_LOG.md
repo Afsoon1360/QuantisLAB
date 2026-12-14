@@ -1214,3 +1214,68 @@ manage.py check                                    → no issues
 - امضای رمزنگاری‌شده خارج از دامنه است؛ فقط نام صادرکننده، زمان و هش ثبت می‌شود.
 
 ---
+
+## ۳۴. اجرای پلن ۰۲۲ — بازرسی بستهٔ داده و تحویل مستندات (۱۴ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+1. **دستور بازرسی** — `backend/apps/audit/management/commands/verify_dataset.py`: `manage.py verify_dataset --path <dir|file> [--names <file>] [--write-manifest <file>]`. کد ملی ۱۰رقمی، تلفن همراه، ایمیل، مسیر ویندوزی/شبکه و نام‌های واقعی فهرست‌شده را در متن، CSV و سلول‌های XLSX پیدا می‌کند. مقدار پیدا‌شده ماسک می‌شود و خودِ مقدار چاپ نمی‌شود. هر یافته دستور را با `CommandError` متوقف می‌کند.
+2. **فهرست چک‌سام** — `--write-manifest` فایل `MANIFEST.md` با نام، اندازه، SHA-256 و وضعیت پاک/آلوده می‌نویسد.
+3. **راهنمای کاربری** — `docs/USER_GUIDE_FA.md` (ده بخش: ورود، بارگذاری، نگاشت، بازبینی، محدودیت‌ها، گزارش و PDF، نمونه‌ها، نگهداری، خطاهای رایج، کارهایی که سامانه نمی‌کند).
+4. **قالب golden** — `docs/GOLDEN_CASES_FA.md` با جدول سه‌ردیفی «تعریف‌نشده» و بلوک گام‌به‌گام.
+5. **مسیر بسته** — `ops/README.md`: `C:\QuantisLAB_Runtime\golden-dataset`؛ فایل نام‌های واقعی هم بیرون مخزن می‌ماند.
+6. **تست** — `backend/tests/audit/test_verify_dataset.py` (۷ تست).
+
+### چرا نیمه‌انجام است
+
+T007 تا T013 به دادهٔ واقعی بی‌نام و امضای مسئول فنی نیاز دارند و T016 به نصب تازه. هیچ‌کدام در این محیط ممکن نبود. بنا بر این هیچ golden case ثبت نشد و هیچ ادعای «آماده انتشار» نوشته نشد.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/audit/test_verify_dataset.py -q` | **۷ passed** |
+| `pytest tests -q` | **۴۹۷ passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+
+### آنچه بررسی نشد
+
+- هیچ فایل واقعی بی‌نام نشد و هیچ golden case امضا نشد (Q45).
+- راهنمای کاربری روی نصب تازه آزموده نشد.
+- صفحه‌های UI برای نوشتن راهنما باز نشدند؛ متن راهنما از کد و مسیرهای موجود نوشته شد.
+
+---
+
+## ۳۵. اجرای پلن ۰۲۳ — واردکنندهٔ دستگاه دوم (۱۴ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+1. **رجیستری پروفایل** — `backend/apps/imports/parser/profiles/`: `base.py` (رابط `ParserProfile` با `name`, `label`, `version`, `tested`, `detect`, `parse`), `icp_oes.py` (پروفایل قالب نخست که همان `parse_workbook` را صدا می‌زند) و رجیستری `PROFILES` با `get_profile`.
+2. **بدون جابه‌جایی پارسر** — فایل‌های پارسر ۰۰۱ دست نخوردند؛ پروفایل روی آن‌ها لایهٔ انتخاب گذاشت. تست برابری خروجی پروفایل و پارسر مستقیم اضافه شد.
+3. **آپلود** — پارامترهای اختیاری `parser_profile` و `instrument` به `POST /api/imports/files` اضافه شد: پروفایل ناشناخته → ۴۰۹ `profile_not_tested`؛ دستگاه با `has_tested_importer=False` → ۴۰۹ `instrument_not_ready`؛ در هر دو حالت هیچ فایلی ذخیره نمی‌شود.
+4. **ثبت پروفایل** — فیلد `UploadedFile.parser_profile` و مهاجرت `imports/0007_uploadedfile_parser_profile.py`؛ نسخهٔ پارسر هم ثبت می‌شود.
+5. **تست** — ۸ تست در `tests/parser/test_profile_dispatch.py` و `tests/parser/test_no_profile_blocks_upload.py`.
+
+### تصمیم‌ها
+
+- **مدل تازه برای فرمت دستگاه ساخته نشد** — آمادگی دستگاه از `Instrument.has_tested_importer` (پلن ۰۱۰) خوانده می‌شود تا دو منبع حقیقت نداشته باشیم. رجیستری پروفایل در کد است و نسخه‌اش با `parser_profile`/`parser_version` روی فایل ثبت می‌شود.
+- **هیچ قالب دومی حدس زده نشد** — تا رسیدن فایل واقعی، پروفایل دوم وجود ندارد و آپلود با هر نام ناشناخته رد می‌شود.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/parser -q` | **۱۷ passed** |
+| `pytest tests -q` | **۴۹۷ passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+
+### آنچه بررسی نشد
+
+- هیچ فایل واقعی دستگاه دوم دریافت و پارس نشد؛ A01/A02/A07 برای قالب دوم باز است (Q46).
+- رفتار جدول `Instrument` در UI بررسی نشد؛ فقط سرویس آپلود تست شد.
+
+---
