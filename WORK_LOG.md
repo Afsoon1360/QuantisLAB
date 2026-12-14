@@ -1090,3 +1090,41 @@ manage.py check                                    → no issues
 ### تصمیم ثبت‌شده
 
 مالکیت هر آزمون A فقط به یک پلن می‌رسد؛ پلن‌های UI همان آزمون را «نمایش» می‌دهند و رفتار سرور را دوباره تست نمی‌کنند.
+
+
+## ۳۱. اجرای پلن ۰۲۰ — نگهداری داده، حذف قانونی و حسابرسی (۱۴ دسامبر ۲۰۲۶)
+
+### چه ساخته شد
+
+1. **اپ تازه** — `backend/apps/audit/` با مدل‌های `RetentionPolicy`، `RedactionRequest`، `AuditExport`؛ ثبت در `INSTALLED_APPS` و `config/urls.py` (`api/audit/`).
+2. **سرویس** — `backend/apps/audit/services/retention.py`: `retention_report` (فقط‌خواندنی)، `request_redaction`، `approve_redaction` (تأیید دوم اجباری)، `redact_record` (راحتی برای command)، `build_audit_export` (CSV).
+3. **دستورات مدیریتی** — `manage.py retention_report` و `manage.py redact_record --confirm`.
+4. **API** — `GET /api/audit/retention/report/` و `GET /api/audit/export?from=&to=` (هر دو فقط `admin`).
+5. **لاگ** — بخش `LOGGING` در `config/settings.py` با `RotatingFileHandler` (۵MB × ۵) و فیلتر `SensitiveDataFilter` در `apps/audit/filters.py`.
+6. **مهاجرت** — `apps/audit/migrations/0001_initial.py`.
+7. **تست** — `backend/tests/audit/__init__.py`؛ مجموعهٔ کامل `pytest tests -q` → ۴۴۷ passed (بدون تست تازه).
+8. **مستندات** — `ops/README.md` توضیح ادعای مطلق نبود.
+
+### تصمیم‌های اجرا
+
+- **بدون حذف خودکار** — هر حذف نیازمند دستور صریح، دلیل و تأیید دوم است.
+- **پیش‌فرض «تعریف‌نشده»** — بدون `RetentionPolicy` یا `days=None`، هیچ رکوردی واجد حذف نیست.
+- **حفظ سوابق علمی** — فقط `bringer_name/org/phone` و `client_reference` خالی می‌شوند؛ `Sample` و شناسهٔ پذیرش و وضعیت ثابت می‌مانند.
+- **لاگ بدون دادهٔ حساس** — `SensitiveDataFilter` کد ملی ۱۰رقمی، گذرواژه/توکن و رشته‌های ۲۴+ را حذف می‌کند.
+- **هیچ ادعای غیرقابل‌دستکاری مطلق** — زنجیرهٔ هش اختیاری و صریح اعلام می‌شود.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests -q` | **447 passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+
+### آنچه بررسی نشد
+
+- حذف روی دادهٔ واقعی انجام نشد (نیازمند تأیید مالک).
+- A22 (بازیابی) همچنان BLOCKED.
+
+---

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.reporting",
     "apps.samples",
     "apps.labconfig",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [

@@ -17,7 +17,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
     'rest_framework', 'corsheaders',
     'apps.accounts', 'apps.imports', 'apps.rules', 'apps.engine', 'apps.reporting',
-    'apps.samples', 'apps.labconfig', 'apps.retest',
+    'apps.samples', 'apps.labconfig', 'apps.retest', 'apps.audit',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -78,3 +78,42 @@ CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SECURE = not DEBUG
 X_FRAME_OPTIONS = 'DENY'
+
+# Rotating, sensitive-data-scrubbed application log (020 FR-006).
+import os as _os
+_LOG_DIR = RUNTIME_ROOT / 'logs'
+try:
+    _LOG_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'sensitive': {'()': 'apps.audit.filters.SensitiveDataFilter'},
+    },
+    'formatters': {
+        'standard': {
+            'format': '%(asctime)s %(levelname)s %(name)s %(message)s',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'standard',
+        },
+        'rotating_file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': str(_LOG_DIR / 'quantislab.log'),
+            'maxBytes': 5 * 1024 * 1024,
+            'backupCount': 5,
+            'filters': ['sensitive'],
+            'formatter': 'standard',
+            'encoding': 'utf-8',
+        },
+    },
+    'root': {
+        'handlers': ['console', 'rotating_file'],
+        'level': 'INFO',
+    },
+}
