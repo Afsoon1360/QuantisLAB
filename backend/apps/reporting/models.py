@@ -218,10 +218,17 @@ class ReportVersion(models.Model):
 
 
 class ReportDownloadEvent(models.Model):
-    """Who downloaded which report file and when (FR-009)."""
+    """Who downloaded which report file and when (FR-009, 021 FR-005)."""
+
+    class FileKind(models.TextChoices):
+        XLSX = "xlsx", "اکسل"
+        PDF = "pdf", "پی‌دی‌اف"
 
     report = models.ForeignKey(
         ReportVersion, on_delete=models.PROTECT, related_name="downloads"
+    )
+    file_kind = models.CharField(
+        max_length=8, choices=FileKind.choices, default=FileKind.XLSX
     )
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -239,3 +246,101 @@ class ReportDownloadEvent(models.Model):
         if self.pk and type(self).objects.filter(pk=self.pk).exists():
             raise ImmutableReportError("ReportDownloadEvent rows are append-only")
         return super().save(*args, **kwargs)
+
+
+class PdfTemplate(models.Model):
+    """The display template of an official PDF: header, footer and version (021 FR-001).
+
+    A template is not a report version: it never changes a reported value. An
+    official template must name its approver and keeps that content for good; a
+    changed header is a new version.
+    """
+
+    name = models.CharField(max_length=64, default="official")
+    version = models.PositiveIntegerField(default=1)
+    title = models.CharField(max_length=200, default="گزارش نتایج آزمایشگاه")
+    subtitle = models.CharField(max_length=200, blank=True, default="")
+    footer_note = models.CharField(max_length=300, blank=True, default="")
+    is_official = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("name", "-version")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("name", "version"), name="uniq_pdf_template_version"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} v{self.version}"
+
+    def save(self, *args, **kwargs):
+        if self.is_official and (self.approved_by_id is None or self.approved_at is None):
+            raise ImmutableReportError(
+                "قالب رسمی باید تأییدکننده و زمان تأیید داشته باشد."
+            )
+        if self.pk:
+            stored = type(self).objects.filter(pk=self.pk).values("is_official").first()
+            if stored and stored["is_official"]:
+                raise ImmutableReportError(
+                    "قالب PDF رسمی تغییر نمی‌کند؛ نسخهٔ تازه بسازید."
+                )
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ImmutableReportError("حذف قالب PDF مجاز نیست.")
+
+
+class PdfReport(models.Model):
+    """One rendered PDF of one report version, with its size, pages and hash (021)."""
+
+    report_version = models.ForeignKey(
+        ReportVersion, on_delete=models.PROTECT, related_name="pdfs"
+    )
+    template = models.ForeignKey(
+        PdfTemplate, null=True, blank=True, on_delete=models.PROTECT, related_name="pdfs"
+    )
+    file_name = models.CharField(max_length=200, blank=True, default="")
+    file_path = models.CharField(max_length=500, blank=True, default="")
+    file_sha256 = models.CharField(max_length=64, blank=True, default="")
+    page_count = models.PositiveIntegerField(default=0)
+    #: False means the template was missing or not approved: the file says «پیش‌نویس».
+    is_official = models.BooleanField(default=False)
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    def __str__(self) -> str:
+        return f"pdf {self.file_name or self.pk} of report {self.report_version_id}"
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ImmutableReportError("PDF صادرشده تغییر نمی‌کند؛ نسخهٔ تازه بسازید.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ImmutableReportError("حذف PDF صادرشده مجاز نیست.")

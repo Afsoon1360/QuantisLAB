@@ -37,7 +37,7 @@
 | A28 | روش روی `preview`؛ ضریب و نتیجهٔ فرضی نمایش، نتیجهٔ رسمی بدون تغییر | S7 | `backend/tests/correction/test_mode_preview.py` | **PASS (موتور ۰۰۵)** — «Proposed ۱۹٫۶۰» و «Official ۹٫۸۰» جدا ذخیره شدند. نمایش (۰۱۳): ستون «پیشنهادی» با برچسب «پیشنهاد» و ستون جدای «مقدار رسمی» در `pages/review/ResultsTable.tsx`؛ `test_run_results.py` مقدار پیشنهادی را از رسمی جدا می‌سنجد |
 | A29 | `approved_auto` با داده/فرمول/محدودهٔ مجاز؛ اعمال صحیح و ذخیرهٔ ردپا | S7 | `backend/tests/correction/test_mode_approved_auto.py` | **PASS (موتور ۰۰۵)** — با شش گارد، ۸٫۰۰×۲=۱۶٫۰۰ و ردپای چهارگامی؛ بدون QC قبول → `needs_review` |
 | A30 | QC صفر، واحد ناسازگار یا خارج بازه؛ توقف محاسبه و ثبت نیاز به بررسی | S7 | ذخیره: `backend/tests/rules/test_no_default_threshold.py`؛ توقف موتور: `backend/tests/correction/test_invalid_inputs_stop.py` | **PASS** — ذخیرهٔ حد نامعتبر رد می‌شود و موتور با مشاهدهٔ صفر (یا واحد ناسازگار) متوقف و `needs_review` ثبت می‌کند؛ هیچ عدد جایگزینی ساخته نشد |
-| A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py` | **PASS در سطح نتیجه (۰۰۵)** — نسخهٔ ۲ نتیجهٔ تازه ساخت و نتیجهٔ نسخهٔ ۱ ثابت ماند؛ بخش گزارش/PDF در ۰۰۶/۰۲۱ |
+| A31 | تغییر بعدی نسخهٔ قواعد؛ گزارش قبلی ثابت، بازپردازش نسخهٔ نتیجهٔ تازه | S7/S8 | `backend/tests/results/test_rule_change_immutability.py`، `backend/tests/reporting/test_pdf_version_stability.py` | **PASS** — نسخهٔ ۲ نتیجهٔ تازه ساخت و نتیجهٔ نسخهٔ ۱ ثابت ماند؛ ۰۲۱: PDF نسخهٔ ۱ پس از انتشار نسخهٔ ۲ همان بایت‌ها و همان SHA-256 را دارد |
 | A32 | دو قاعدهٔ فعال متناقض در یک دامنه؛ توقف پردازش بدون انتخاب سلیقه‌ای | S6/S7 | `backend/tests/rules/test_conflicting_rules.py`؛ پیش از تأیید در UI (۰۱۲): `test_preview_endpoint.py::test_preview_reports_a_conflict_in_the_same_domain` و `ApprovalModal` با دکمهٔ غیرفعال | PASS |
 | A33 | درخواست QC زمانی خارج از بازهٔ دو کنترل معتبر؛ برون‌یابی ممنوع | S7 | `backend/tests/correction/test_no_extrapolation.py` | **PASS (موتور ۰۰۵)** — درون‌یابی خطی داخل بازه؛ بیرون بازه `no_extrapolation` و یک کنترل `insufficient_controls` |
 | A34 | کاربر عادی تلاش برای فعال‌کردن قاعدهٔ مصوب؛ رد + ثبت رویداد | S6 | پایهٔ مجوز: `backend/tests/accounts/test_capability_matrix.py`؛ فعال‌سازی قاعده: `backend/tests/rules/test_activation_permission.py`؛ مسیر کاربر (۰۱۱): `backend/tests/accounts/test_login_flow.py` و منوی ساخته‌شده از `capabilities` در `AppShell.tsx`؛ پنل قواعد (۰۱۲): `backend/tests/rules/test_rules_ui_access.py`؛ بازبینی نتایج (۰۱۳): `tests/review/test_reason_required.py::test_operator_cannot_change_and_the_attempt_is_recorded` و `test_bulk_approve_guard.py::test_operator_cannot_use_bulk_approval` — ۴۰۳ + `SecurityEvent` | PASS |
@@ -49,7 +49,7 @@
 | A10 | مقدار خارج از محدودهٔ خطی؛ ارجاع به رقیق‌سازی و حفظ قرائت اولیه | S7 | `backend/tests/correction/test_out_of_range_retest.py` | **PASS (موتور ۰۰۵)** — مقدار ۲۵ با حد خطی ۲۰ → `retest_or_dilution_required` و خام ثابت؛ چرخهٔ کامل رقیق‌سازی/انتخاب قرائت در ۰۱۶ ساخته شد (۲۶ تست، بخش «شواهد پلن ۰۱۶»). نمایش (۰۱۳): ردیف فقط `retest.required=true` و پیوند غیرفعال به پلن ۰۱۶ می‌گیرد؛ هیچ مدل/مسیر موازی ساخته نشد (`test_retest_request_link.py`). ۰۱۵: حد بالا/پایین عنصر ثبت می‌شود و `format_result` وضعیت `above` را می‌دهد؛ `review_only` یعنی «نیازمند رقیق‌سازی» و بدون نشانهٔ `>` (`test_qualifier_policy.py`) |
 | A11 | `s1` در خام و `BMU-S1` در گزارش؛ بدون نگاشت تأییدشده تطبیق قطعی نشود | S4 | `backend/tests/imports/test_id_mapping.py` + `test_status_gate.py` + `test_mapping_conflict.py` | **PASS** (۱۶ تست، PostgreSQL واقعی): پیش از تأیید نگاشت پیش‌نویس می‌ماند و فایل در `NEEDS_MAPPING` است؛ پس از تأیید همهٔ شناسه‌ها فایل `READY_FOR_QC` می‌شود؛ هر تغییر رویداد جدا در `MappingEvent` دارد؛ تعارض بین دو فایل آشکار و بدون حل خودکار می‌ماند؛ تطبیق فقط متنی و حساس به حروف است |
 | A13 | همان فایل/نسخهٔ روش دوباره پردازش شود؛ خروجی محاسباتی بازتولیدپذیر | S5/S7/S8 | `backend/tests/results/test_reproducibility.py` | **PARTIAL — بازتولید با fixture ساختگی پاس شد** (پردازش دوم: ۰ رکورد تازه و مقادیر یکسان)؛ PASS نهایی با دادهٔ واقعی بی‌نام و امضای کارشناس در پلن ۰۲۲ |
-| A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py`، `test_missing_value_blank.py` | **PASS در سطح ساختار (۰۰۶)** — ترتیب ۲۷ عنصر از قالب، واحد در سطر ۲، `Sample NO.`/`Lab. NO.`، سلول ناموجود خالی؛ قالب نهایی هنوز تأیید مسئول فنی ندارد (T024). ۰۱۵: ستون‌های «Limit status» و «Uncertainty» به شیت داخلی اضافه شد، شیت مشتری بی‌تغییر ماند، و گزارش بدون حد پایین گزارش صادر نمی‌شود |
+| A14 | گزارش ۲۷ عنصر؛ ترتیب، واحد، حدها، `Sample NO.` و `Lab. NO.` درست | S8 | `backend/tests/reporting/test_xlsx_layout.py`، `test_missing_value_blank.py` | **PASS در سطح ساختار (۰۰۶)** — ترتیب ۲۷ عنصر از قالب، واحد در سطر ۲، `Sample NO.`/`Lab. NO.`، سلول ناموجود خالی؛ قالب نهایی هنوز تأیید مسئول فنی ندارد (T024). ۰۱۵: ستون‌های «Limit status» و «Uncertainty» به شیت داخلی اضافه شد، شیت مشتری بی‌تغییر ماند، و گزارش بدون حد پایین گزارش صادر نمی‌شود. ۰۲۱: PDF فارسی همان مقدار نمایشی (`format_result`)، شمارهٔ گزارش و نسخه را نشان می‌دهد؛ چیدمان نهایی هنوز تأیید مسئول فنی ندارد (Q21/Q44) |
 | A19 | تغییر نتیجهٔ تأییدشده؛ نسخهٔ جدید + دلیل + تأیید دوباره | S8 | `backend/tests/reporting/test_result_versioning.py` | **PASS (۰۰۶)** — بدون دلیل رد می‌شود؛ با دلیل نسخهٔ ۲ (`draft`) ساخته و نسخهٔ ۱ دست‌نخورده می‌ماند؛ فقط نقش علمی تأیید می‌کند. مسیر کاربر (۰۱۳): `tests/review/test_reason_required.py` — دلیل اجباری با کد `reason_required`، مقدار خام و رسمی پس از تغییر ثابت، قفل خوش‌بینانه ۴۰۹ |
 | A25 | خروجی قدیمی حاوی نام شخص؛ دادهٔ منتشرشده بی‌نام‌سازی شود | S2/S8 | `backend/tests/reporting/test_anonymization.py` | **PASS (۰۰۶)** — شمارهٔ تلفن/کد ملی در خروجی مشتری حذف می‌شود، خروجی داخلی متن اصلی را نگه می‌دارد و قاعدهٔ جایگزینی قابل تنظیم است |
 
@@ -281,6 +281,23 @@
 
 **شاهد اجرایی (۱۴ دسامبر ۲۰۲۶):** `backend/tests/audit/` با ۲۰ تست، `pytest tests/audit -q` → ۲۰ passed و `pytest tests -q` → ۴۶۷ passed. هر ردیف جدول بالا دست‌کم یک تست نام‌دار دارد، جز «لاگ چرخشی» (فقط تنظیم `LOGGING` بررسی شد، نه نوشتن فایل). حذف روی دادهٔ واقعی اجرا نشد.
 
+## شواهد پلن ۰۲۱ — گزارش PDF رسمی (۱۴ دسامبر ۲۰۲۶)
+
+| مورد | شاهد واقعی |
+|---|---|
+| PDF فارسی/RTL با فونت محلی | `render_pdf` متن را با `arabic-reshaper` و `python-bidi` شکل می‌دهد و فونت `Vazirmatn-Regular.ttf` (OFL، داخل `apps/reporting/assets/`) را جاسازی می‌کند؛ تست: `b"Vazirmatn" in data` و وجود فرم‌های نمایشی U+FE70–U+FEFF |
+| بدون وابستگی خارجی | کتابخانه‌ها خالص پایتون‌اند؛ فونت در مخزن است؛ هیچ درخواست شبکه‌ای در مسیر تولید وجود ندارد |
+| فقط نتایج تأییدشده | نسخهٔ `draft` گزارش → `report_not_published`؛ گزارش بدون نسخهٔ تأییدشده → `no_approved_results`؛ هر دو تست دارند |
+| شماره، نسخه، صادرکننده، زمان | سربرگ PDF این چهار قلم را نشان می‌دهد؛ تست فهرست نسخهٔ درست (`revision == 1`) |
+| ساخت از `ReportVersion` موجود | `issue_pdf` هیچ نسخهٔ گزارشی نمی‌سازد؛ فقط `PdfReport` با ارجاع به همان نسخه |
+| هش و رویداد دانلود | SHA-256 فایل هم روی رکورد و هم در هدر `X-Pdf-Sha256`؛ دانلود `ReportDownloadEvent` با `file_kind=pdf` می‌سازد |
+| ثبات نسخهٔ قبلی | `test_old_pdf_keeps_its_hash_after_a_new_revision`: فایل و هش نسخهٔ ۱ پس از نسخهٔ ۲ تغییر نکرد |
+| خطای روشن بدون فایل ناقص | فونت ناموجود → `font_missing` و صفر `PdfReport` |
+| مجوز | `POST` نیازمند `results.approve` (اپراتور ۴۰۳، بی‌نشست ۴۰۱ یا ۴۰۳)؛ دانلود با `CanUseImports` و ثبت رویداد |
+| قالب پیش‌نویس | بدون `PdfTemplate` رسمی، برچسب «پیش‌نویس — بدون قالب رسمی» در سربرگ و پانویس می‌آید |
+
+> چیدمان واقعی PDF (شکستگی متن، ترتیب ستون‌ها، صفحه‌بندی ۲۷ عنصر) با چشم دیده نشد؛ تست‌ها فقط جاسازی فونت، شکل‌دهی متن، شمار صفحه و هش را بررسی می‌کنند. تأیید ظاهری با مسئول فنی می‌ماند (Q21/Q44).
+
 ## قواعد ثبت نتیجه
 
 1. وضعیت هر ردیف فقط با خروجی واقعی اجرا (`pytest -q` یا مدرک آزمون دستی امضاشده) از `NOT RUN` به `PASS`/`FAIL` تغییر می‌کند.
@@ -306,7 +323,7 @@
 | ۰۱۷ | A17، A18، A21 (شواهد در بخش پیشین ثبت شد) |
 | ۰۱۸ | A15، A18 (شواهد در بخش پیشین ثبت شد) |
 | ۰۲۰ | A22، A25 |
-| ۰۲۱ | A14، A31 (نسخهٔ PDF) — اصلاحیه در ۰۰۶ |
+| ۰۲۱ | A14، A31 (نسخهٔ PDF) — شواهد در بخش «شواهد پلن ۰۲۱» ثبت شد؛ چیدمان هنوز تأیید چشمی/مسئول فنی ندارد |
 | ۰۲۲ | A13 (با داده واقعی بی‌نام)، A25 |
 | ۰۲۳ | A01، A02، A07 (قالب دوم) |
 

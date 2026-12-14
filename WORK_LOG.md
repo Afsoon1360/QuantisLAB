@@ -1169,3 +1169,48 @@ manage.py check                                    → no issues
 - A22 (بازیابی) همچنان BLOCKED.
 
 ---
+
+## ۳۳. اجرای پلن ۰۲۱ — گزارش PDF رسمی فارسی (۱۴ دسامبر ۲۰۲۶)
+
+### کتابخانه و فونت
+
+- `reportlab==4.4.4` برای ساخت PDF، `arabic-reshaper==3.0.0` و `python-bidi==0.6.6` برای شکل‌دهی حروف فارسی؛ هر سه خالص پایتون و بدون شبکه؛ در `requirements.in` و `requirements.lock.txt` ثبت شد.
+- `fpdf2` رد شد (شکل‌دهی فارسی ندارد) و `weasyprint` هم (وابستگی GTK روی Windows).
+- فونت `Vazirmatn-Regular.ttf` با مجوز `OFL.txt` در `backend/apps/reporting/assets/` قرار گرفت؛ مسیر با تنظیم اختیاری `REPORT_PDF_FONT_FILE` قابل تغییر است.
+
+### چه ساخته شد
+
+1. **مدل‌ها** — `PdfTemplate` (سربرگ، پانویس، نسخه، وضعیت رسمی؛ قالب رسمی بدون تأییدکننده ذخیره نمی‌شود و پس از رسمی‌شدن ویرایش نمی‌شود) و `PdfReport` (ارجاع به `ReportVersion`، فایل، SHA-256، شمار صفحه، وضعیت رسمی/پیش‌نویس، صادرکننده). `ReportDownloadEvent` فیلد `file_kind` گرفت (`xlsx`/`pdf`).
+2. **مهاجرت** — `apps/reporting/migrations/0003_reportdownloadevent_file_kind_pdftemplate_pdfreport_and_more.py`.
+3. **سرویس** — `apps/reporting/services/pdf.py`: `shape` (شکل‌دهی و ترتیب راست‌به‌چپ)، `render_pdf` (A4 افقی، سربرگ، جدول هر نمونه، پانویس)، `issue_pdf` (ساخت یک‌باره و بازگشت همان فایل در فراخوانی دوم).
+4. **API** — `POST /api/reporting/reports/<pk>/pdf/` (مجوز `results.approve`)، `GET` همان مسیر برای فهرست PDFها، و `GET /api/reporting/reports/pdf/<pk>/download/` (مجوز `CanUseImports` + ثبت رویداد دانلود).
+5. **دستور مدیریتی** — `manage.py pdf_template` برای ساخت نسخهٔ تازهٔ قالب؛ قالب رسمی بدون `--approved-by` ساخته نمی‌شود.
+6. **فرانت** — `PdfExportButton.tsx` و ستون «PDF رسمی» در `ReportsPage.tsx`؛ برچسب «گزارش رسمی» یا «پیش‌نویس» کنار دکمهٔ دانلود.
+7. **تست** — ۱۵ تست در `backend/tests/reporting/test_pdf_output.py`، `test_pdf_requires_approval.py` و `test_pdf_version_stability.py`.
+
+### تصمیم‌ها
+
+- **PDF نسخه‌سازی نمی‌کند** — فایل از `ReportVersion` منتشرشده ساخته می‌شود؛ نسخهٔ `draft` رد می‌شود و هیچ نسخهٔ گزارشی ساخته نمی‌شود.
+- **یک فایل برای هر نسخه** — فراخوانی دوباره همان `PdfReport` را برمی‌گرداند؛ فایل و هش نسخهٔ قدیمی پس از نسخهٔ تازه تغییر نمی‌کند.
+- **قالب ناموجود خطا نیست، برچسب است** — بدون قالب رسمی، PDF با برچسب «پیش‌نویس — بدون قالب رسمی» ساخته می‌شود؛ نبود فونت خطای `font_missing` است و هیچ فایلی نمی‌سازد.
+- **نمایش با سیاست اعداد ۰۱۵** — مقدار نمایشی از همان `format_result` می‌آید، پس `<`/`>` و ارقام معنادار مثل XLSX است؛ مقدار ذخیره‌شده دست نمی‌خورد.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests/reporting -q` (فقط سه فایل PDF) | **۱۵ passed** |
+| `pytest tests -q` | **۴۸۲ passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+| `npm run build` | موفق (`index-BpEOXqc0.js`, 1.8 MB) |
+
+### آنچه بررسی نشد
+
+- ظاهر واقعی PDF با چشم دیده نشد؛ شکستگی متن، ترتیب ستون‌ها و صفحه‌بندی ۲۷ عنصر تأیید چشمی ندارد (Q44).
+- سربرگ و متن رسمی و جای امضا از مسئول فنی نیامده است؛ PDF فعلی برچسب «پیش‌نویس» می‌گیرد (Q21).
+- صفحهٔ گزارش در مرورگر باز نشد؛ فقط build فرانت اجرا شد.
+- امضای رمزنگاری‌شده خارج از دامنه است؛ فقط نام صادرکننده، زمان و هش ثبت می‌شود.
+
+---

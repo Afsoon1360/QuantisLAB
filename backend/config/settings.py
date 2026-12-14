@@ -117,3 +117,7 @@ LOGGING = {
         'level': 'INFO',
     },
 }
+
+# 021: local Persian TTF used by the official PDF. Empty means the bundled Vazirmatn
+# file under apps/reporting/assets; a missing file stops the render with a clear error.
+REPORT_PDF_FONT_FILE = _os.environ.get('REPORT_PDF_FONT_FILE', '')

@@ -27,12 +27,13 @@ import {
 import { useAuth } from '../../components/AuthContext';
 import LatinText from '../../components/LatinText';
 import { formatDateTime } from '../../utils/format';
+import PdfExportButton from './PdfExportButton';
 
 const { Text, Title } = Typography;
 
 const KIND_COLORS: Record<string, string> = { customer: 'blue', internal: 'purple' };
 
-const columns: TableProps<ReportEntry>['columns'] = [
+const reportColumns = (canIssue: boolean): TableProps<ReportEntry>['columns'] => [
   {
     title: 'شماره گزارش',
     dataIndex: 'report_number',
@@ -83,6 +84,16 @@ const columns: TableProps<ReportEntry>['columns'] = [
       <Button size="small" icon={<DownloadOutlined />} href={url}>
         دانلود
       </Button>
+    ),
+  },
+  {
+    // 021: official Persian PDF of this exact version; a second button never appears
+    // because the server returns the stored file for the same revision.
+    title: 'PDF رسمی',
+    key: 'pdf',
+    width: 150,
+    render: (_value: unknown, row) => (
+      <PdfExportButton reportId={row.id} canCreate={canIssue} />
     ),
   },
 ];
@@ -196,7 +207,7 @@ export default function ReportsPage() {
           bordered
           rowKey="id"
           loading={loading}
-          columns={columns}
+          columns={reportColumns(canIssue)}
           dataSource={reports}
           scroll={{ x: 1100 }}
           locale={{ emptyText: 'هنوز گزارشی صادر نشده است.' }}

@@ -4,6 +4,7 @@ import { request } from './client';
 // session, the permission check and the download event are all enforced there.
 export { ApiError } from './client';
 
+
 export type ReportKind = 'customer' | 'internal';
 
 export interface ReportEntry {
@@ -46,6 +47,40 @@ export interface IssuedReport {
   revision: number;
   kind: ReportKind;
   file_sha256: string;
+}
+
+// 021: the official PDF of one issued report version. The file itself is built and
+// stored on the server, so the page only asks for it and follows the download route.
+export interface PdfEntry {
+  id: number;
+  report: number;
+  report_number: string;
+  revision: number;
+  file_name: string;
+  file_sha256: string;
+  page_count: number;
+  is_official: boolean;
+  label: string;
+  issued_by: string | null;
+  created_at: string;
+  download_url: string;
+}
+
+export interface PdfListPayload {
+  count: number;
+  items: PdfEntry[];
+}
+
+export function fetchReportPdfs(reportId: number): Promise<PdfListPayload> {
+  return request<PdfListPayload>(`/api/reporting/reports/${reportId}/pdf/`);
+}
+
+export function createReportPdf(reportId: number): Promise<PdfEntry> {
+  return request<PdfEntry>(`/api/reporting/reports/${reportId}/pdf/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
 }
 
 export function fetchReports(): Promise<ReportListPayload> {

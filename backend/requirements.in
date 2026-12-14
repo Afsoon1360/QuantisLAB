@@ -7,6 +7,10 @@ python-dotenv>=1.0,<2
 jdatetime>=5.0,<6
 django-cors-headers>=4.7,<5
 waitress>=3.0,<4
+# 021: official Persian PDF. Pure-Python stack, no network, bundled Vazirmatn TTF.
+reportlab==4.4.4
+arabic-reshaper==3.0.0
+python-bidi==0.6.6
 pytest>=8,<10
 pytest-django>=4.11,<5
 ruff>=0.12,<1

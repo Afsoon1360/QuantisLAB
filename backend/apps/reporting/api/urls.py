@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .pdf import PdfDownload, PdfReportView
 from .review import BulkApproveView, ResultChangeView, RunResultsView
 from .views import (
     ReportCreate,
@@ -36,4 +37,8 @@ urlpatterns = [
     path("reports/create/", ReportCreate.as_view(), name="report-create"),
     path("result-sets/<int:pk>/preview/", ReportPreview.as_view(), name="report-preview"),
     path("reports/<int:pk>/download/", ReportDownload.as_view(), name="report-download"),
+    # 021: official Persian PDF of an issued version; the download is a second route
+    # so the file never leaves the private directory without an event row.
+    path("reports/<int:pk>/pdf/", PdfReportView.as_view(), name="report-pdf"),
+    path("reports/pdf/<int:pk>/download/", PdfDownload.as_view(), name="report-pdf-download"),
 ]
