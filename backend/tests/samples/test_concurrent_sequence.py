@@ -41,7 +41,11 @@ def test_fifty_parallel_receptions_produce_fifty_distinct_numbers():
             barrier.wait(timeout=30)
             sample = accept_sample(
                 ReceptionPayload(
-                    project=project, origin="internal", accepted_at=accepted_at
+                    project=project,
+                    origin="internal",
+                    bringer_name="SYN-BRINGER",
+                    bringer_phone="09120000000",
+                    accepted_at=accepted_at
                 )
             )
             with lock:

@@ -16,6 +16,9 @@ from .roles import (
     CAPABILITY_IMPORT_VIEW,
     CAPABILITY_RESULTS_APPROVE,
     CAPABILITY_RULES_APPROVE,
+    CAPABILITY_SAMPLES_DEVICE_LIST,
+    CAPABILITY_SAMPLES_RECEIVE,
+    CAPABILITY_SAMPLES_VIEW,
     ROLE_ADMIN,
     ROLE_OPERATOR,
     ROLE_TECHNICAL_MANAGER,
@@ -115,6 +118,31 @@ class CanUseImports(_CapabilityPermission):
         return super().has_permission(request, view)
 
 
+class CanUseSamples(_CapabilityPermission):
+    """Reading samples needs ``samples.view``; changing them needs ``samples.receive``.
+
+    The reception role works only here; the laboratory and scientific roles keep
+    both capabilities, so the existing sample workflow is unchanged (025 FR-002).
+    """
+
+    _is_safe_request = True
+
+    def has_permission(self, request, view) -> bool:
+        self._is_safe_request = request.method in SAFE_METHODS
+        self.capability = (
+            CAPABILITY_SAMPLES_VIEW
+            if self._is_safe_request
+            else CAPABILITY_SAMPLES_RECEIVE
+        )
+        return super().has_permission(request, view)
+
+
+class CanUseDeviceList(_CapabilityPermission):
+    """Issuing the instrument list and labels needs ``samples.device_list``."""
+
+    capability = CAPABILITY_SAMPLES_DEVICE_LIST
+
+
 #: Public alias so other apps can build their own role checks on the same matrix.
 RoleCapabilityPermission = _CapabilityPermission
 
@@ -122,7 +150,9 @@ __all__ = [
     "RoleCapabilityPermission",
     "CanApproveVersion",
     "CanManageAccounts",
+    "CanUseDeviceList",
     "CanUseImports",
+    "CanUseSamples",
     "IsAdmin",
     "IsOperator",
     "IsTechnicalManager",

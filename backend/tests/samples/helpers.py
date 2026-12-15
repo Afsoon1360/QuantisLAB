@@ -22,6 +22,8 @@ def make_sample(*, project: Project | None = None, client_reference: str = "") -
         ReceptionPayload(
             project=project,
             origin="internal",
+            bringer_name="SYN-BRINGER",
+            bringer_phone="09120000000",
             client_reference=client_reference,
         )
     )

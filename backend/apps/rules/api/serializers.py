@@ -176,6 +176,14 @@ class QualifierPolicySerializer(StrictSerializer):
 class ReferenceMaterialSerializer(StrictSerializer):
     code = serializers.CharField(max_length=64)
     name = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    kind = serializers.ChoiceField(
+        choices=["", "crm", "lcs", "icv", "ccv", "other"],
+        required=False,
+        allow_blank=True,
+    )
+    batch = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    certificate_ref = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    matrix = serializers.CharField(max_length=120, required=False, allow_blank=True)
     is_certified = serializers.BooleanField(required=False, default=True)
     valid_from = serializers.DateField(required=False, allow_null=True)
     valid_to = serializers.DateField(required=False, allow_null=True)

@@ -15,7 +15,7 @@ def test_a_failed_reception_rolls_the_counter_back():
     project = make_project("SYN-ROLL")
 
     with pytest.raises(RuntimeError), transaction.atomic():
-        accept_sample(ReceptionPayload(project=project, origin="internal"))
+        accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
         raise RuntimeError("شبیه‌سازی قطع ارتباط پس از افزایش شمارنده")
 
     counter = ReceptionCounter.objects.first()
@@ -24,13 +24,13 @@ def test_a_failed_reception_rolls_the_counter_back():
 
 def test_the_next_reception_after_a_failure_gets_the_same_number():
     project = make_project("SYN-ROLL2")
-    accept_sample(ReceptionPayload(project=project, origin="internal"))
+    accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
 
     with pytest.raises(RuntimeError), transaction.atomic():
-        accept_sample(ReceptionPayload(project=project, origin="internal"))
+        accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
         raise RuntimeError("خطای شبکه")
 
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
 
     assert sample.reception_number == "1406-09-0002" or sample.reception_number.endswith("-0002")
 

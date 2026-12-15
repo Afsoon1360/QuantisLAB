@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import CanApproveVersion, CanUseImports
+from apps.accounts.permissions import CanApproveVersion, CanUseSamples
 from apps.accounts.roles import CAPABILITY_RESULTS_APPROVE, capabilities_for_user
 from apps.labconfig.models import TestType
 from apps.rules.models import MethodVersion
@@ -66,7 +66,7 @@ def _error(exc: SampleError) -> Response:
 class TestRequestListCreate(APIView):
     """``GET``/``POST /api/samples/samples/<pk>/requests/``."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request, pk: int):
         sample = _sample_or_none(pk)
@@ -120,7 +120,7 @@ class TestRequestListCreate(APIView):
 class SampleStatusChange(APIView):
     """``POST /api/samples/samples/<pk>/status/`` writes one step and its event."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def post(self, request, pk: int):
         sample = _sample_or_none(pk)

@@ -431,6 +431,10 @@ class ReferenceMaterialListView(APIView):
                         "id": material.pk,
                         "code": material.code,
                         "name": material.name,
+                        "kind": material.kind,
+                        "batch": material.batch,
+                        "certificate_ref": material.certificate_ref,
+                        "matrix": material.matrix,
                         "is_certified": material.is_certified,
                         "valid_from": material.valid_from,
                         "valid_to": material.valid_to,
@@ -459,7 +463,15 @@ class ReferenceMaterialListView(APIView):
         except services.RulesError as exc:
             return _error(exc)
         return Response(
-            {"id": material.pk, "code": material.code, "name": material.name},
+            {
+                "id": material.pk,
+                "code": material.code,
+                "name": material.name,
+                "kind": material.kind,
+                "batch": material.batch,
+                "certificate_ref": material.certificate_ref,
+                "matrix": material.matrix,
+            },
             status=status.HTTP_201_CREATED,
         )
 

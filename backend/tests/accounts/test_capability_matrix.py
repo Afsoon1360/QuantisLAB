@@ -12,6 +12,9 @@ from apps.accounts.roles import (
     CAPABILITY_IMPORT_VIEW,
     CAPABILITY_RESULTS_APPROVE,
     CAPABILITY_RULES_APPROVE,
+    CAPABILITY_SAMPLES_DEVICE_LIST,
+    CAPABILITY_SAMPLES_RECEIVE,
+    CAPABILITY_SAMPLES_VIEW,
     capabilities_for_user,
     has_capability,
 )
@@ -22,7 +25,13 @@ pytestmark = pytest.mark.django_db
 def test_operator_can_upload_and_view_but_not_approve(operator_user):
     capabilities = capabilities_for_user(operator_user)
 
-    assert capabilities == {CAPABILITY_IMPORT_VIEW, CAPABILITY_IMPORT_UPLOAD}
+    assert capabilities == {
+        CAPABILITY_IMPORT_VIEW,
+        CAPABILITY_IMPORT_UPLOAD,
+        CAPABILITY_SAMPLES_VIEW,
+        CAPABILITY_SAMPLES_RECEIVE,
+        CAPABILITY_SAMPLES_DEVICE_LIST,
+    }
     assert not has_capability(operator_user, CAPABILITY_RULES_APPROVE)
     assert not has_capability(operator_user, CAPABILITY_RESULTS_APPROVE)
     assert not has_capability(operator_user, CAPABILITY_ACCOUNTS_MANAGE)

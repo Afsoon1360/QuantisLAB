@@ -27,7 +27,23 @@ export interface SampleEntry {
   status_label: string;
   voided_at: string | null;
   void_reason: string;
-  bringer?: { name: string; org: string; phone: string };
+  sample_type: string;
+  quantity: string | null;
+  quantity_unit: string;
+  container_count: number | null;
+  description: string;
+  sample_location: string;
+  priority: 'normal' | 'urgent';
+  priority_label: string;
+  receiver_name: string;
+  bringer?: {
+    name: string;
+    org: string;
+    phone: string;
+    address: string;
+    landline: string;
+    national_id: string;
+  };
 }
 
 export interface SampleSearchHit extends SampleEntry {

@@ -43,7 +43,7 @@ const ALL_ITEMS: ShellMenuItem[] = [
     key: '/samples',
     label: 'نمونه‌ها و پرونده‌ها',
     icon: <FolderOpenOutlined />,
-    capability: 'import.view',
+    capability: 'samples.view',
   },
   {
     key: '/imports',
@@ -74,6 +74,12 @@ const ALL_ITEMS: ShellMenuItem[] = [
     label: 'تنظیمات قواعد',
     icon: <SettingOutlined />,
     capability: 'rules.approve',
+  },
+  {
+    key: '/dashboards',
+    label: 'داشبوردهای مدیریتی',
+    icon: <BarChartOutlined />,
+    capability: 'results.approve',
   },
   {
     key: '/accounts',

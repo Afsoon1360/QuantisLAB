@@ -22,6 +22,17 @@ class ReceptionPayload:
     bringer_name: str = ""
     bringer_org: str = ""
     bringer_phone: str = ""
+    bringer_address: str = ""
+    bringer_landline: str = ""
+    bringer_national_id: str = ""
+    sample_type: str = ""
+    quantity: Any = None
+    quantity_unit: str = ""
+    container_count: int | None = None
+    description: str = ""
+    sample_location: str = ""
+    priority: str = "normal"
+    receiver_name: str = ""
     accepted_at: datetime | None = None
     extra: dict = field(default_factory=dict)
 
@@ -29,9 +40,36 @@ class ReceptionPayload:
 def _validate(payload: ReceptionPayload) -> None:
     if payload.origin not in Sample.Origin.values:
         raise SampleError("invalid_origin", "منشأ نمونه باید داخلی یا خارجی باشد.")
-    if payload.origin == Sample.Origin.EXTERNAL and not payload.bringer_name.strip():
+    if not (payload.bringer_name or "").strip():
+        raise SampleError("bringer_required", "نام آورنده اجباری است.")
+    contact = (payload.bringer_phone or "").strip() or (payload.bringer_landline or "").strip()
+    if not contact:
         raise SampleError(
-            "bringer_required", "برای نمونهٔ خارجی نام آورنده اجباری است."
+            "bringer_contact_required",
+            "دست‌کم یک راه تماس (تلفن همراه یا ثابت) برای آورنده اجباری است.",
+        )
+    if payload.priority not in {"normal", "urgent"}:
+        raise SampleError("invalid_priority", "اولویت باید عادی یا فوری باشد.")
+    if payload.quantity is not None:
+        from decimal import Decimal, InvalidOperation
+
+        try:
+            quantity = Decimal(str(payload.quantity))
+        except (InvalidOperation, ValueError) as exc:
+            raise SampleError(
+                "invalid_quantity", "مقدار نمونه باید عددی باشد."
+            ) from exc
+        if quantity <= 0:
+            raise SampleError("invalid_quantity", "مقدار نمونه باید مثبت باشد.")
+        if not (payload.quantity_unit or "").strip():
+            raise SampleError(
+                "quantity_unit_required", "واحد مقدار نمونه اجباری است."
+            )
+    elif (payload.quantity_unit or "").strip():
+        raise SampleError("quantity_required", "واحد بدون مقدار نمونه پذیرفته نیست.")
+    if payload.container_count is not None and int(payload.container_count) < 1:
+        raise SampleError(
+            "invalid_container_count", "تعداد ظروف باید دست‌کم یک باشد."
         )
     if payload.case is not None and payload.case.project_id != payload.project.pk:
         raise SampleError(
@@ -72,6 +110,17 @@ def accept_sample(payload: ReceptionPayload) -> Sample:
             bringer_name=payload.bringer_name.strip(),
             bringer_org=payload.bringer_org.strip(),
             bringer_phone=payload.bringer_phone.strip(),
+            bringer_address=(payload.bringer_address or "").strip(),
+            bringer_landline=(payload.bringer_landline or "").strip(),
+            bringer_national_id=(payload.bringer_national_id or "").strip(),
+            sample_type=(payload.sample_type or "").strip(),
+            quantity=payload.quantity,
+            quantity_unit=(payload.quantity_unit or "").strip(),
+            container_count=payload.container_count,
+            description=(payload.description or "").strip(),
+            sample_location=(payload.sample_location or "").strip(),
+            priority=payload.priority,
+            receiver_name=(payload.receiver_name or "").strip(),
             accepted_at=accepted_at,
             jalali_year=year,
             jalali_month=month,

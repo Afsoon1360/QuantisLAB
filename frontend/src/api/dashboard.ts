@@ -104,6 +104,40 @@ export function fetchQcTrend(element?: string): Promise<QcTrendPayload> {
   return request<QcTrendPayload>(`/api/dashboard/qc-trend/${suffix}`);
 }
 
+export interface OpsCard {
+  key: string;
+  label: string;
+  value: number | string;
+  unit: string;
+  href: string;
+  note: string;
+}
+
+export interface OpsItem {
+  title: string;
+  subtitle: string;
+  meta: string;
+  href: string;
+}
+
+export interface OpsPayload {
+  generated_at: string;
+  cards: OpsCard[];
+  items: OpsItem[];
+  counts: Record<string, number | string | null>;
+}
+
+export type OpsSection =
+  | 'reception'
+  | 'management'
+  | 'instruments'
+  | 'reports'
+  | 'data-quality';
+
+export function fetchOpsDashboard(section: OpsSection): Promise<OpsPayload> {
+  return request<OpsPayload>(`/api/dashboard/${section}/`);
+}
+
 export function fetchQcEvaluations(
   options: { status?: string; element?: string } = {},
 ): Promise<QcEvaluationPayload> {

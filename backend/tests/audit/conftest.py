@@ -49,6 +49,10 @@ def personal_sample(*, days_old: int = 400, personal: bool = True) -> Sample:
             bringer_phone="09120000000",
             client_reference=f"SYN-REF-{index:03d}",
         )
+    else:
+        # A record whose identity was already cleared (024 added required bringer
+        # fields, so the helper's default sample has them and they are cleared here).
+        update.update(bringer_name="", bringer_phone="")
     Sample.objects.filter(pk=sample.pk).update(**update)
     sample.refresh_from_db()
     return sample

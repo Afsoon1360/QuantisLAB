@@ -10,7 +10,10 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import CanApproveVersion, CanUseImports
+from apps.accounts.permissions import (
+    CanApproveVersion,
+    CanUseDeviceList,
+)
 
 from ..export import device_list as service
 from ..models import DeviceListExport, DeviceListTemplate, Sample
@@ -59,7 +62,7 @@ class DeviceListDownload(APIView):
     content negotiation and answers 404 for an unknown value.
     """
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseDeviceList,)
 
     def get(self, request):
         export_format = request.query_params.get(
@@ -102,7 +105,7 @@ class DeviceListTemplateList(APIView):
 
     def get_permissions(self):
         if self.request.method == "GET":
-            return [CanUseImports()]
+            return [CanUseDeviceList()]
         return [CanApproveVersion()]
 
     def get(self, request):
@@ -160,7 +163,7 @@ class DeviceListTemplateApprove(APIView):
 class DeviceListExportList(APIView):
     """``GET /api/samples/samples/device-list/exports/`` — who issued what and when."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseDeviceList,)
 
     def get(self, request):
         rows = list(
@@ -174,7 +177,7 @@ class DeviceListExportList(APIView):
 class SampleLabel(APIView):
     """``GET /api/samples/samples/<pk>/label.svg`` — printable label, QR built locally."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseDeviceList,)
 
     def get(self, request, pk: int):
         sample = Sample.objects.select_related("project", "case").filter(pk=pk).first()

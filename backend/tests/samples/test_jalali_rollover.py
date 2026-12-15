@@ -28,21 +28,21 @@ def test_jalali_month_conversion_uses_the_library():
 def test_the_first_sample_of_a_new_month_restarts_at_0001():
     project = make_project()
     last_of_aban = accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 21))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 21))
     )
     assert last_of_aban.reception_number.endswith("-0001")
 
     for _ in range(3):
         accept_sample(
-            ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 21))
+            ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 21))
         )
     fourth = accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 21))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 21))
     )
     assert fourth.reception_number == "1405-08-0005"
 
     first_of_azar = accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 22))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 22))
     )
 
     assert first_of_azar.reception_number == "1405-09-0001"
@@ -52,10 +52,10 @@ def test_the_first_sample_of_a_new_month_restarts_at_0001():
 def test_the_next_year_starts_a_fresh_counter():
     project = make_project()
     accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 12, 22))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 12, 22))
     )
     sample = accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2027, 3, 21))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2027, 3, 21))
     )
 
     assert sample.reception_number == "1406-01-0001"
@@ -64,10 +64,10 @@ def test_the_next_year_starts_a_fresh_counter():
 def test_a_second_of_the_new_month_belongs_to_the_new_month():
     project = make_project()
     accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 21, 23, 59))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 21, 23, 59))
     )
     sample = accept_sample(
-        ReceptionPayload(project=project, origin="internal", accepted_at=_at(2026, 11, 22, 0, 0))
+        ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", accepted_at=_at(2026, 11, 22, 0, 0))
     )
 
     assert sample.reception_number == "1405-09-0001"

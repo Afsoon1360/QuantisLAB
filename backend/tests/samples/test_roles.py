@@ -20,7 +20,7 @@ def _client(user) -> APIClient:
 
 def test_operator_cannot_change_origin_and_the_attempt_is_recorded():
     project = make_project()
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     operator = make_user("role-op", role="operator")
 
     response = _client(operator).post(
@@ -39,7 +39,7 @@ def test_operator_cannot_change_origin_and_the_attempt_is_recorded():
 
 def test_technical_manager_changes_origin_with_a_reason_and_an_audit_event():
     project = make_project()
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     manager = make_user("role-tm", role="technical_manager")
 
     response = _client(manager).post(
@@ -59,7 +59,7 @@ def test_technical_manager_changes_origin_with_a_reason_and_an_audit_event():
 
 def test_a_change_without_a_reason_is_refused():
     project = make_project()
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     manager = make_user("role-tm2", role="technical_manager")
 
     response = _client(manager).post(
@@ -74,7 +74,7 @@ def test_a_change_without_a_reason_is_refused():
 
 def test_the_reception_number_cannot_be_rewritten():
     project = make_project()
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
 
     sample.reception_number = "1405-08-9999"
     with pytest.raises(ValueError):

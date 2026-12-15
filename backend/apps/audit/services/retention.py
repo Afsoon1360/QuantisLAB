@@ -14,7 +14,16 @@ from apps.samples.models import Sample
 from ..models import AuditError, AuditExport, RedactionRequest, RetentionPolicy
 
 
-PERSONAL_FIELDS = ("bringer_name", "bringer_org", "bringer_phone", "client_reference")
+PERSONAL_FIELDS = (
+    "bringer_name",
+    "bringer_org",
+    "bringer_phone",
+    "bringer_address",
+    "bringer_landline",
+    "bringer_national_id",
+    "receiver_name",
+    "client_reference",
+)
 
 
 def _as_of(value: Any = None):

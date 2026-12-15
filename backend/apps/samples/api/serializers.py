@@ -23,6 +23,23 @@ class SampleCreateSerializer(serializers.Serializer):
     bringer_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     bringer_org = serializers.CharField(max_length=160, required=False, allow_blank=True)
     bringer_phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    bringer_address = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    bringer_landline = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    bringer_national_id = serializers.CharField(
+        max_length=20, required=False, allow_blank=True
+    )
+    sample_type = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    quantity = serializers.DecimalField(
+        max_digits=24, decimal_places=10, required=False, allow_null=True
+    )
+    quantity_unit = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    container_count = serializers.IntegerField(required=False, allow_null=True)
+    description = serializers.CharField(required=False, allow_blank=True)
+    sample_location = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    priority = serializers.ChoiceField(
+        choices=["normal", "urgent"], required=False, default="normal"
+    )
+    receiver_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     accepted_at = serializers.DateTimeField(required=False, allow_null=True)
 
 
@@ -80,11 +97,23 @@ def sample_payload(sample: Sample, *, user) -> dict:
         "case_code": sample.case.code if sample.case_id else None,
         "voided_at": sample.voided_at.isoformat() if sample.voided_at else None,
         "void_reason": sample.void_reason,
+        "sample_type": sample.sample_type,
+        "quantity": str(sample.quantity) if sample.quantity is not None else None,
+        "quantity_unit": sample.quantity_unit,
+        "container_count": sample.container_count,
+        "description": sample.description,
+        "sample_location": sample.sample_location,
+        "priority": sample.priority,
+        "priority_label": sample.get_priority_display(),
+        "receiver_name": sample.receiver_name,
     }
     if can_see_bringer(user):
         data["bringer"] = {
             "name": sample.bringer_name,
             "org": sample.bringer_org,
             "phone": sample.bringer_phone,
+            "address": sample.bringer_address,
+            "landline": sample.bringer_landline,
+            "national_id": sample.bringer_national_id,
         }
     return data

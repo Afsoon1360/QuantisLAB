@@ -102,6 +102,24 @@ class Sample(models.Model):
     bringer_name = models.CharField(max_length=120, blank=True, default="")
     bringer_org = models.CharField(max_length=160, blank=True, default="")
     bringer_phone = models.CharField(max_length=32, blank=True, default="")
+    # Optional contact details of the bringer (024 FR-001/FR-002); blank means
+    # "not given" and is never filled with an invented value.
+    bringer_address = models.CharField(max_length=300, blank=True, default="")
+    bringer_landline = models.CharField(max_length=32, blank=True, default="")
+    bringer_national_id = models.CharField(max_length=20, blank=True, default="")
+    # Sample description and follow-up fields from spec §4.1 (024 FR-001).
+    sample_type = models.CharField(max_length=80, blank=True, default="")
+    quantity = models.DecimalField(max_digits=24, decimal_places=10, null=True, blank=True)
+    quantity_unit = models.CharField(max_length=32, blank=True, default="")
+    container_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    description = models.TextField(blank=True, default="")
+    sample_location = models.CharField(max_length=200, blank=True, default="")
+    priority = models.CharField(
+        max_length=16,
+        choices=[("normal", "عادی"), ("urgent", "فوری")],
+        default="normal",
+    )
+    receiver_name = models.CharField(max_length=120, blank=True, default="")
     accepted_at = models.DateTimeField()
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.ACCEPTED
@@ -130,6 +148,15 @@ class Sample(models.Model):
             models.CheckConstraint(
                 condition=models.Q(jalali_month__gte=1) & models.Q(jalali_month__lte=12),
                 name="sample_jalali_month_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__isnull=True) | models.Q(quantity__gt=0),
+                name="sample_quantity_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(container_count__isnull=True)
+                | models.Q(container_count__gte=1),
+                name="sample_container_count_positive",
             ),
         ]
 

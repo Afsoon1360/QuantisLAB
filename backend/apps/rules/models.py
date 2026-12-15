@@ -646,8 +646,23 @@ class RuleApprovalEvent(models.Model):
 class ReferenceMaterial(models.Model):
     """A reference material; its values are entered by hand in this slice (FR-005)."""
 
+    KIND_CHOICES = [
+        ("crm", "CRM"),
+        ("lcs", "LCS"),
+        ("icv", "ICV"),
+        ("ccv", "CCV"),
+        ("other", "سایر"),
+    ]
+
     code = models.CharField(max_length=64, unique=True)
     name = models.CharField(max_length=200, blank=True, default="")
+    # Registry fields from spec §5 (027); blank means "not stated", never guessed.
+    kind = models.CharField(
+        max_length=32, choices=KIND_CHOICES, blank=True, default=""
+    )
+    batch = models.CharField(max_length=120, blank=True, default="")
+    certificate_ref = models.CharField(max_length=200, blank=True, default="")
+    matrix = models.CharField(max_length=120, blank=True, default="")
     is_certified = models.BooleanField(default=True)
     valid_from = models.DateField(null=True, blank=True)
     valid_to = models.DateField(null=True, blank=True)

@@ -9,7 +9,9 @@ import LoginPage from './pages/Login';
 import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/ErrorPages';
 import ImportFileList from './pages/imports/ImportFileList';
 import ImportPreview from './pages/imports/ImportPreview';
-import DashboardPage from './pages/dashboard/DashboardPage';
+import HomeRoute from './pages/HomeRoute';
+import ManagementDashboardsPage from './pages/dashboard/ManagementDashboardsPage';
+import UsersPage from './pages/accounts/UsersPage';
 import QcEvaluationsPage from './pages/qc/QcEvaluationsPage';
 import ReportsPage from './pages/reports/ReportsPage';
 import CaseView from './pages/samples/CaseView';
@@ -34,7 +36,7 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
-                <Route path="/" element={<DashboardPage />} />
+                <Route path="/" element={<HomeRoute />} />
                 <Route path="/imports" element={<ImportFileList />} />
                 <Route path="/imports/:id" element={<ImportPreview />} />
                 <Route
@@ -56,7 +58,7 @@ export default function App() {
                 <Route
                   path="/samples"
                   element={
-                    <RequireCapability capability="import.view">
+                    <RequireCapability capability="samples.view">
                       <SampleList />
                     </RequireCapability>
                   }
@@ -64,7 +66,7 @@ export default function App() {
                 <Route
                   path="/samples/:id"
                   element={
-                    <RequireCapability capability="import.view">
+                    <RequireCapability capability="samples.view">
                       <SampleDetail />
                     </RequireCapability>
                   }
@@ -72,8 +74,24 @@ export default function App() {
                 <Route
                   path="/cases/:id"
                   element={
-                    <RequireCapability capability="import.view">
+                    <RequireCapability capability="samples.view">
                       <CaseView />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/dashboards"
+                  element={
+                    <RequireCapability capability="results.approve">
+                      <ManagementDashboardsPage />
+                    </RequireCapability>
+                  }
+                />
+                <Route
+                  path="/accounts"
+                  element={
+                    <RequireCapability capability="accounts.manage">
+                      <UsersPage />
                     </RequireCapability>
                   }
                 />

@@ -17,10 +17,10 @@ def test_the_same_identifier_in_two_projects_is_not_a_conflict():
     second = make_project("SYN-B", "پروژهٔ ب")
 
     a = accept_sample(
-        ReceptionPayload(project=first, origin="internal", client_reference="X-1")
+        ReceptionPayload(project=first, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", client_reference="X-1")
     )
     b = accept_sample(
-        ReceptionPayload(project=second, origin="internal", client_reference="X-1")
+        ReceptionPayload(project=second, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", client_reference="X-1")
     )
 
     assert a.project_id == first.pk
@@ -30,11 +30,11 @@ def test_the_same_identifier_in_two_projects_is_not_a_conflict():
 
 def test_a_duplicate_identifier_inside_one_project_is_refused():
     project = make_project("SYN-DUP")
-    accept_sample(ReceptionPayload(project=project, origin="internal", client_reference="X-9"))
+    accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", client_reference="X-9"))
 
     with pytest.raises(IntegrityError), transaction.atomic():
         accept_sample(
-            ReceptionPayload(project=project, origin="internal", client_reference="X-9")
+            ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", client_reference="X-9")
         )
 
 
@@ -46,7 +46,7 @@ def test_a_case_from_another_project_is_refused():
     with pytest.raises(SampleError) as caught:
         accept_sample(
             ReceptionPayload(
-                project=first, origin="internal", case=foreign_case
+                project=first, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000", case=foreign_case
             )
         )
 
@@ -56,7 +56,7 @@ def test_a_case_from_another_project_is_refused():
 def test_attaching_a_case_keeps_the_origin_and_records_an_event():
     project = make_project("SYN-C3")
     case = make_case(project, "K-2")
-    sample = accept_sample(ReceptionPayload(project=project, origin="internal"))
+    sample = accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     manager = make_user("multi-tm", role="technical_manager")
 
     updated = attach_case(sample=sample, case=case, reason="پرونده تازه اعلام شد", actor=manager)

@@ -11,14 +11,21 @@ from __future__ import annotations
 
 from django.contrib.auth.models import Group
 
+ROLE_RECEPTION = "reception"
 ROLE_OPERATOR = "operator"
 ROLE_TECHNICAL_MANAGER = "technical_manager"
 ROLE_ADMIN = "admin"
 
-ROLE_NAMES: tuple[str, ...] = (ROLE_OPERATOR, ROLE_TECHNICAL_MANAGER, ROLE_ADMIN)
+ROLE_NAMES: tuple[str, ...] = (
+    ROLE_RECEPTION,
+    ROLE_OPERATOR,
+    ROLE_TECHNICAL_MANAGER,
+    ROLE_ADMIN,
+)
 
 ROLE_LABELS = {
-    ROLE_OPERATOR: "اپراتور",
+    ROLE_RECEPTION: "پذیرش",
+    ROLE_OPERATOR: "کارشناس آزمایشگاه",
     ROLE_TECHNICAL_MANAGER: "مسئول فنی",
     ROLE_ADMIN: "مدیر سامانه",
 }
@@ -30,6 +37,9 @@ CAPABILITY_IMPORT_UPLOAD = "import.upload"
 CAPABILITY_RULES_APPROVE = "rules.approve"
 CAPABILITY_RESULTS_APPROVE = "results.approve"
 CAPABILITY_ACCOUNTS_MANAGE = "accounts.manage"
+CAPABILITY_SAMPLES_VIEW = "samples.view"
+CAPABILITY_SAMPLES_RECEIVE = "samples.receive"
+CAPABILITY_SAMPLES_DEVICE_LIST = "samples.device_list"
 
 ALL_CAPABILITIES = (
     CAPABILITY_IMPORT_VIEW,
@@ -37,13 +47,27 @@ ALL_CAPABILITIES = (
     CAPABILITY_RULES_APPROVE,
     CAPABILITY_RESULTS_APPROVE,
     CAPABILITY_ACCOUNTS_MANAGE,
+    CAPABILITY_SAMPLES_VIEW,
+    CAPABILITY_SAMPLES_RECEIVE,
+    CAPABILITY_SAMPLES_DEVICE_LIST,
 )
 
-# Capability matrix. ``operator`` loads and views raw files; ``technical_manager``
-# also approves QC rules and results (and may upload so mapping approval is never
-# blocked for the scientific role); ``admin`` additionally manages accounts.
+_SAMPLE_CAPABILITIES = frozenset(
+    {
+        CAPABILITY_SAMPLES_VIEW,
+        CAPABILITY_SAMPLES_RECEIVE,
+        CAPABILITY_SAMPLES_DEVICE_LIST,
+    }
+)
+
+# Capability matrix (spec §11: four access groups). ``reception`` only works with
+# samples and the device list; ``operator`` additionally loads raw files;
+# ``technical_manager`` approves rules/results; ``admin`` manages accounts.
 ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
-    ROLE_OPERATOR: frozenset({CAPABILITY_IMPORT_VIEW, CAPABILITY_IMPORT_UPLOAD}),
+    ROLE_RECEPTION: _SAMPLE_CAPABILITIES,
+    ROLE_OPERATOR: frozenset(
+        {CAPABILITY_IMPORT_VIEW, CAPABILITY_IMPORT_UPLOAD} | _SAMPLE_CAPABILITIES
+    ),
     ROLE_TECHNICAL_MANAGER: frozenset(
         {
             CAPABILITY_IMPORT_VIEW,
@@ -51,6 +75,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
             CAPABILITY_RULES_APPROVE,
             CAPABILITY_RESULTS_APPROVE,
         }
+        | _SAMPLE_CAPABILITIES
     ),
     ROLE_ADMIN: frozenset(ALL_CAPABILITIES),
 }
@@ -107,7 +132,11 @@ __all__ = [
     "CAPABILITY_IMPORT_VIEW",
     "CAPABILITY_RESULTS_APPROVE",
     "CAPABILITY_RULES_APPROVE",
+    "CAPABILITY_SAMPLES_DEVICE_LIST",
+    "CAPABILITY_SAMPLES_RECEIVE",
+    "CAPABILITY_SAMPLES_VIEW",
     "ROLE_ADMIN",
+    "ROLE_RECEPTION",
     "ROLE_CAPABILITIES",
     "ROLE_CHOICES",
     "ROLE_LABELS",

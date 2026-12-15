@@ -34,7 +34,7 @@ def test_external_sample_needs_a_bringer_name():
 
 def test_list_separates_internal_and_external_with_bringer_details_for_authorised_user():
     project = make_project()
-    accept_sample(ReceptionPayload(project=project, origin="internal"))
+    accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     external = accept_sample(
         ReceptionPayload(
             project=project,
@@ -59,7 +59,7 @@ def test_list_separates_internal_and_external_with_bringer_details_for_authorise
 def test_operator_sees_the_sample_but_not_the_bringer_details():
     project = make_project()
     accept_sample(
-        ReceptionPayload(project=project, origin="external", bringer_name="آورندهٔ آزمایشی")
+        ReceptionPayload(project=project, origin="external", bringer_name="آورندهٔ آزمایشی", bringer_phone="09120000000")
     )
     operator = make_user("origin-op", role="operator")
 
@@ -73,9 +73,9 @@ def test_operator_sees_the_sample_but_not_the_bringer_details():
 
 def test_origin_filter_returns_only_the_requested_group():
     project = make_project()
-    accept_sample(ReceptionPayload(project=project, origin="internal"))
+    accept_sample(ReceptionPayload(project=project, origin="internal", bringer_name="SYN-BRINGER", bringer_phone="09120000000"))
     accept_sample(
-        ReceptionPayload(project=project, origin="external", bringer_name="آورنده")
+        ReceptionPayload(project=project, origin="external", bringer_name="آورنده", bringer_phone="09120000000")
     )
     manager = make_user("origin-tm2", role="technical_manager")
 

@@ -6,7 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import CanApproveVersion, CanUseImports
+from apps.accounts.permissions import CanApproveVersion, CanUseSamples
 
 from ..models import Case, Project, Sample, SampleError
 from ..services import ReceptionPayload, accept_sample, change_origin
@@ -25,7 +25,7 @@ def _project(pk: int) -> Project:
 
 
 class SampleListCreate(APIView):
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request):
         queryset = Sample.objects.select_related("project", "case").order_by(
@@ -76,6 +76,17 @@ class SampleListCreate(APIView):
                     bringer_name=data.get("bringer_name", ""),
                     bringer_org=data.get("bringer_org", ""),
                     bringer_phone=data.get("bringer_phone", ""),
+                    bringer_address=data.get("bringer_address", ""),
+                    bringer_landline=data.get("bringer_landline", ""),
+                    bringer_national_id=data.get("bringer_national_id", ""),
+                    sample_type=data.get("sample_type", ""),
+                    quantity=data.get("quantity"),
+                    quantity_unit=data.get("quantity_unit", ""),
+                    container_count=data.get("container_count"),
+                    description=data.get("description", ""),
+                    sample_location=data.get("sample_location", ""),
+                    priority=data.get("priority", "normal"),
+                    receiver_name=data.get("receiver_name", ""),
                     accepted_at=data.get("accepted_at"),
                 )
             )
@@ -124,7 +135,7 @@ class SampleOriginChange(APIView):
 
 
 class ProjectList(APIView):
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request):
         rows = Project.objects.order_by("code")[:LIST_LIMIT]

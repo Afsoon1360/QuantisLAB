@@ -6,6 +6,7 @@ import {
   Form,
   Input,
   Modal,
+  Select,
   Space,
   Switch,
   Table,
@@ -128,6 +129,31 @@ export default function ReferenceMaterialPage({
     },
     { title: 'نام', dataIndex: 'name', width: 220 },
     {
+      title: 'نوع',
+      dataIndex: 'kind',
+      width: 100,
+      render: (value: string) =>
+        value ? <LatinText>{value.toUpperCase()}</LatinText> : <Text type="secondary">نامشخص</Text>,
+    },
+    {
+      title: 'بچ',
+      dataIndex: 'batch',
+      width: 120,
+      render: (value: string) => (value ? <LatinText>{value}</LatinText> : '—'),
+    },
+    {
+      title: 'شمارهٔ گواهی',
+      dataIndex: 'certificate_ref',
+      width: 160,
+      render: (value: string) => (value ? <LatinText>{value}</LatinText> : '—'),
+    },
+    {
+      title: 'ماتریس',
+      dataIndex: 'matrix',
+      width: 120,
+      render: (value: string) => (value ? <LatinText>{value}</LatinText> : '—'),
+    },
+    {
       title: 'وضعیت',
       width: 130,
       render: (_, row) => (
@@ -202,7 +228,7 @@ export default function ReferenceMaterialPage({
         loading={loading}
         columns={columns}
         dataSource={materials}
-        scroll={{ x: 1100 }}
+        scroll={{ x: 1600 }}
         pagination={materials.length > 20 ? { pageSize: 20 } : false}
         expandable={{
           expandedRowRender: (row) => (
@@ -249,6 +275,30 @@ export default function ReferenceMaterialPage({
           <Form.Item name="name" label="نام">
             <Input />
           </Form.Item>
+          <Space wrap>
+            <Form.Item name="kind" label="نوع">
+              <Select
+                style={{ width: 160 }}
+                options={[
+                  { value: '', label: 'نامشخص' },
+                  { value: 'crm', label: 'CRM' },
+                  { value: 'lcs', label: 'LCS' },
+                  { value: 'icv', label: 'ICV' },
+                  { value: 'ccv', label: 'CCV' },
+                  { value: 'other', label: 'سایر' },
+                ]}
+              />
+            </Form.Item>
+            <Form.Item name="batch" label="شمارهٔ بچ">
+              <Input dir="ltr" style={{ width: 160 }} />
+            </Form.Item>
+            <Form.Item name="certificate_ref" label="شمارهٔ گواهی">
+              <Input dir="ltr" style={{ width: 180 }} />
+            </Form.Item>
+            <Form.Item name="matrix" label="ماتریس">
+              <Input style={{ width: 160 }} />
+            </Form.Item>
+          </Space>
           <Space wrap>
             <Form.Item name="valid_from" label="معتبر از">
               <Input type="date" dir="ltr" style={{ width: 180 }} />

@@ -1,6 +1,6 @@
 # WORK_LOG — گزارش کار QuantisLAB
 
-**آخرین به‌روزرسانی:** ۲۳ آذر ۱۴۰۵ / ۱۴ دسامبر ۲۰۲۶
+**آخرین به‌روزرسانی:** ۲۴ آذر ۱۴۰۵ / ۱۵ دسامبر ۲۰۲۶
 **محدودهٔ این گزارش:** مرحله صفر (ممیزی/برنامه‌ریزی) + برش S2/S3 (آپلود امن، پارسر ساختاری، مدل‌ها، API، migration)
 
 > این فایل تجمعی است. هیچ نتیجهٔ آزمونی در آن ثبت نشده مگر با اجرای واقعی و خروجی قابل بازتولید.
@@ -1277,5 +1277,71 @@ T007 تا T013 به دادهٔ واقعی بی‌نام و امضای مسئول
 
 - هیچ فایل واقعی دستگاه دوم دریافت و پارس نشد؛ A01/A02/A07 برای قالب دوم باز است (Q46).
 - رفتار جدول `Instrument` در UI بررسی نشد؛ فقط سرویس آپلود تست شد.
+
+---
+
+## ۳۶. اجرای پلن‌های ۰۲۴–۰۲۷ — بستن شکاف‌های سند ۲.۱ (۱۵ دسامبر ۲۰۲۶)
+
+### مقایسهٔ شرح خدمات با پلن‌ها
+
+سند `docs/QuantisLab_Final_Spec_FA_v2.1.md` دوباره خوانده شد. چهار حوزه از بندهای ۲.۱ پلن نداشتند: فیلدهای فرم پذیرش (بند ۴.۱)، گروه دسترسی «پذیرش» و صفحهٔ کاربران (بند ۱۱)، پنج داشبورد مدیریتی باقی‌مانده (بند ۱۰)، و شناسنامهٔ کامل ماده مرجع (بند ۵). چهار پلن تازه ساخته و اجرا شد.
+
+### ۰۲۴ — فیلدهای فرم پذیرش
+
+- `Sample` در `apps/samples/models.py`: `bringer_address`، `bringer_landline`، `bringer_national_id`، `sample_type`، `quantity`، `quantity_unit`، `container_count`، `description`، `sample_location`، `priority`، `receiver_name` + قید مثبت‌بودن مقدار/تعداد + مهاجرت `samples/0004`.
+- `services/reception.py`: نام آورنده و یک راه تماس اجباری؛ مقدار/تعداد مثبت؛ مقدار بدون واحد بی‌اعتبار.
+- `api/serializers.py` و `api/views.py`: فیلدها در ساخت/پاسخ؛ فیلدهای هویتی فقط برای نقش علمی/مدیر.
+- `apps/audit/services/retention.py`: فیلدهای هویتی تازه در `PERSONAL_FIELDS` (پاک‌سازی قانونی).
+- فرانت: `SampleForm.tsx` کامل، `api/samples.ts` به‌روزرسانی شد.
+- ۷ تست در `tests/samples/test_reception_fields.py`؛ fixtureهای موجود با آورندهٔ ساختگی به‌روز شدند.
+
+### ۰۲۵ — نقش پذیرش و صفحهٔ کاربران
+
+- `accounts/roles.py`: نقش ثابت `reception` + قابلیت‌های `samples.view`، `samples.receive`، `samples.device_list`؛ نقش‌های قبلی همان قابلیت‌های نمونه را نگه داشتند.
+- مهاجرت `accounts/0004_seed_reception_role` و `0005_alter_roleassignmentevent_role` (گزینه‌های نقش).
+- `accounts/permissions.py`: `CanUseSamples` و `CanUseDeviceList`؛ مسیرهای `samples/api/` به آن‌ها منتقل شدند؛ تأیید قالب/قاعده همچنان `CanApproveVersion`.
+- فرانت: `pages/accounts/UsersPage.tsx` + `api/accounts.ts` روی `/accounts`؛ منو و مسیرهای نمونه با `samples.view`؛ `HomeRoute` نقش پذیرش را به `/samples` می‌برد.
+- ۶ تست در `tests/accounts/test_reception_role.py`؛ ماتریس قابلیت تست به‌روز شد.
+
+### ۰۲۶ — پنج داشبورد مدیریتی
+
+- `apps/reporting/api/operations_dashboard.py`: پنج payload (`reception`, `management`, `instruments`, `reports`, `data-quality`) و پنج view با `CanUseImports`. همهٔ اعداد `count`/`aggregate` روی دادهٔ ذخیره‌شده‌اند؛ نبود داده → صفر، فهرست خالی یا «نامشخص».
+- مسیرها: `/api/dashboard/reception/`، `management/`، `instruments/`، `reports/`، `data-quality/`.
+- میانگین زمان پذیرش تا گزارش فقط برای نمونه‌های متصل با نگاشت تأییدشده محاسبه می‌شود و در نبود جفت «نامشخص» است.
+- فرانت: `ManagementDashboardsPage.tsx` با زبانه‌ها و کارت‌های پیوند‌دار در `/dashboards` (منو با `results.approve`).
+- ۷ تست در `tests/dashboard/test_management_dashboards.py`.
+
+### ۰۲۷ — شناسنامهٔ ماده مرجع
+
+- `ReferenceMaterial` در `apps/rules/models.py`: `kind`، `batch`، `certificate_ref`، `matrix` + مهاجرت `rules/0004`.
+- سریالایزر/پاسخ API و صفحهٔ `ReferenceMaterialPage.tsx` (ستون‌ها و فرم).
+- ۵ تست در `tests/rules/test_reference_material_fields.py`.
+
+### تصمیم‌ها
+
+- اعتبارسنجی آورنده (نام + یک راه تماس) برای هر دو منشأ اعمال شد؛ fixtureهای ساختگی موجود آورندهٔ ساختگی گرفتند.
+- نقش `reception` فقط قابلیت‌های نمونه دارد و هیچ دسترسی به فایل خام، قواعد یا داشبورد اول ندارد.
+- داشبوردها هیچ محاسبهٔ علمی یا دادهٔ ساختگی تولید نمی‌کنند؛ شاخص بدون دادهٔ کافی «نامشخص» است.
+- فیلدهای تازهٔ مادهٔ مرجع اختیاری‌اند و خالی‌بودن آن‌ها «نامشخص» است.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `pytest tests -q` | **۵۲۲ passed** |
+| `ruff check --select E4,E7,E9,F,B apps tests` | All checks passed |
+| `manage.py check` | بدون ایراد |
+| `makemigrations --check --dry-run` | No changes detected |
+| `cd frontend && npm run build` | موفق (tsc + vite) |
+
+### آنچه بررسی نشد
+
+- صفحه‌های `/accounts`، `/dashboards`، فرم پذیرش و ستون‌های مادهٔ مرجع در مرورگر دیده نشدند؛ فقط build و API تست شد.
+- درصد/میانگین واقعی داشبوردها روی دادهٔ واقعی آزمایشگاه دیده نشد.
+- دادهٔ واقعی مواد مرجع برای پرکردن نوع/بچ/گواهی/ماتریس موجود نیست (Q49).
+
+### تصمیم‌های باز تازه
+
+Q47 (سطوح اولویت)، Q48 (نحوهٔ اتصال نمونهٔ پذیرش به گزارش برای میانگین زمان)، Q49 (نوع/ماتریس مواد مرجع واقعی) در `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md` بخش ۱۸ ثبت شدند.
 
 ---

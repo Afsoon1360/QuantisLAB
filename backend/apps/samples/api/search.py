@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import CanUseImports
+from apps.accounts.permissions import CanUseSamples
 
 from apps.labconfig.models import TestType
 
@@ -34,7 +34,7 @@ def _sample_payload_with_flags(sample: Sample, *, user, result: dict) -> dict:
 class SampleSearch(APIView):
     """``GET /api/samples/samples/search/?q=...`` by acceptance code, raw id or project."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request):
         query = request.query_params.get("q", "")
@@ -56,7 +56,7 @@ class SampleSearch(APIView):
 class SampleDetail(APIView):
     """``GET /api/samples/samples/<pk>/`` with status trail and test requests."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request, pk: int):
         sample = (
@@ -83,7 +83,7 @@ class SampleDetail(APIView):
 class TestTypeOptions(APIView):
     """``GET /api/samples/test-types/`` — the active test types an operator may choose."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request):
         rows = TestType.objects.filter(is_active=True).order_by("code")[:SEARCH_LIMIT]
@@ -120,7 +120,7 @@ def _case_payload(case: Case, *, user) -> dict:
 class CaseDetail(APIView):
     """``GET /api/samples/cases/<pk>/`` with every sample and its status."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request, pk: int):
         case = (
@@ -134,7 +134,7 @@ class CaseDetail(APIView):
 class SampleCase(APIView):
     """``GET /api/samples/samples/<pk>/case/`` builds the simple case when missing (FR-006)."""
 
-    permission_classes = (CanUseImports,)
+    permission_classes = (CanUseSamples,)
 
     def get(self, request, pk: int):
         sample = (

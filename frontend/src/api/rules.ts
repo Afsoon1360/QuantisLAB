@@ -87,6 +87,10 @@ export interface ReferenceMaterialEntry {
   id: number;
   code: string;
   name: string;
+  kind: string;
+  batch: string;
+  certificate_ref: string;
+  matrix: string;
   is_certified: boolean;
   valid_from: string | null;
   valid_to: string | null;
