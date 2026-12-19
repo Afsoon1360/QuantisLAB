@@ -93,7 +93,7 @@ goto menu
 echo.
 echo === ریستارت بک اند و فرانت اند ===
 call :kill_ports
-timeout /t 2 /nobreak >nul
+"%SystemRoot%\System32\timeout.exe" /t 2 /nobreak >nul
 goto start_all
 
 :backup
@@ -165,5 +165,5 @@ powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort %1 -State Li
 exit /b %ERRORLEVEL%
 
 :kill_ports
-powershell -NoProfile -Command "$p = Get-NetTCPConnection -LocalPort 8000,5173 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; if ($p) { $p | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Write-Output 'سرویس ها متوقف شدند.' } else { Write-Output 'سرویسی در حال اجرا نبود.' }"
+powershell -NoProfile -Command "$p = Get-NetTCPConnection -LocalPort 8000,5173 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; if ($p) { $failed = @(); $p | ForEach-Object { try { Stop-Process -Id $_ -Force -ErrorAction Stop } catch { $failed += $_ } }; if ($failed.Count -gt 0) { Write-Output ('توقف این پردازه ها ممکن نشد (دسترسی رد شد): ' + ($failed -join ', ')) } else { Write-Output 'سرویس ها متوقف شدند.' } } else { Write-Output 'سرویسی در حال اجرا نبود.' }"
 exit /b 0

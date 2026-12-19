@@ -66,6 +66,16 @@ STATIC_ROOT = RUNTIME_ROOT / 'static'
 MEDIA_ROOT = RUNTIME_ROOT / 'private-files'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = ['http://127.0.0.1:5173', 'http://localhost:5173'] if DEBUG else []
+# The Vite dev proxy keeps the browser Origin on 127.0.0.1:5173 while Django sees
+# the backend host, so the loopback dev origins must be trusted for CSRF POSTs.
+CSRF_TRUSTED_ORIGINS = [
+    v.strip()
+    for v in os.getenv(
+        'DJANGO_CSRF_TRUSTED_ORIGINS',
+        'http://127.0.0.1:5173,http://localhost:5173',
+    ).split(',')
+    if v.strip()
+]
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     # An absent session answers 401 (not 403); see apps/accounts/authentication.py.
