@@ -1445,3 +1445,30 @@ Q47 (سطوح اولویت)، Q48 (نحوهٔ اتصال نمونهٔ پذیرش
 - ری‌استارت سرویس و به‌روزرسانی سه فایل فقط‌خواندنی (`backend/requirements.lock.txt`، `ops/README.md`، `docs/TEST_MATRIX.md`) و `ops/DEPLOY_WINDOWS.md` نیازمند پنجرهٔ Administrator است. در همان پنجره: `Restart-Service postgresql-x64-17`؛ سپس جای‌گزینی `backend/requirements.lock.txt` با خروجی `python ops/scripts/hash-lock.py --output <file>`.
 - پس از ری‌استارت، `ops/DEPLOY_WINDOWS.md` (جدول پورت و چک‌لیست)، `specs/001-icp-oes-xlsx-import/tasks.md` (T001/P4) و `docs/BOOTSTRAP_AUDIT_FA.md` باید با خروجی واقعی `netstat` به‌روز شوند.
 - دادهٔ واقعی (۰۲۲/۰۲۳، A13/A19/A25)، تصمیم‌های Q1–Q49 و آزمون‌های A20/A22 همچنان بازند.
+
+---
+
+## ۴۰. مرحلهٔ بعد: بازبینی ACL، آزمون خشک قفل هش‌دار و آماده‌سازی اعمال مدیریتی (۲۶ دسامبر ۲۰۲۶)
+
+### کار
+
+- **بازبینی ACL مسیر رازها (T002 پلن ۰۰۸):** خروجی `icacls` برای `C:\QuantisLAB_Runtime\secrets`، `backend.env`، دو فایل دیگر پوشهٔ `secrets` و پوشه‌های `private-files` و `logs` گرفته شد؛ جدول و انحراف‌ها در بخش ۸.۲ `docs/BOOTSTRAP_AUDIT_FA.md` ثبت شد. هیچ ACL تغییر نکرد و محتوای راز خوانده نشد. در `specs/008-offline-ops-restore/tasks.md` تیک T002 خورد (۱۴/۲۰) و `specs/FEATURE_INDEX.md` به‌روز شد.
+- **آماده‌سازی اعمال مدیریتی:** نسخهٔ آمادهٔ چهار فایل فقط‌خواندنی در `C:\Users\afsoon\AppData\Local\Temp\qlab_stage\` ساخته شد (`requirements.lock.txt` هش‌دار، `README.md`، `TEST_MATRIX.md`، `DEPLOY_WINDOWS.md`) همراه `apply.ps1` که سرویس `postgresql-x64-17` را ری‌استارت می‌کند و فقط در صورت تأیید loopback شدن bind، سند استقرار را جای‌گزین می‌کند.
+- **درخواست دسترسی مدیر:** یک بار دیگر `request_elevation` با همین اسکریپت فرستاده شد؛ «Approval timed out» برگشت. سرویس ری‌استارت نشد و چهار فایل تغییری نکردند.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `ops/scripts/hash-lock.py --output <temp>` | `packages=28 hashes=494 bytes=42665` |
+| `pip install --dry-run --ignore-installed --require-hashes -r <قفل هش‌دار>` | کد خروج ۰؛ «Would install» با ۲۸ بسته |
+| syntax `apply.ps1` با PowerShell Parser | بدون خطا |
+| `icacls` مسیر رازها | جدول بخش ۸.۲ `docs/BOOTSTRAP_AUDIT_FA.md` |
+| `netstat -ano` | هنوز `0.0.0.0:5432` و `[::]:5432` (PID 4248) |
+
+### مسدود / گام دستی مدیر
+
+- گام دستی بخش ۳۹ هنوز لازم است: در پنجرهٔ Administrator دستور `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\afsoon\AppData\Local\Temp\qlab_stage\apply.ps1"` اجرا شود. اسکریپت سرویس را ری‌استارت می‌کند، `backend/requirements.lock.txt`، `ops/README.md` و `docs/TEST_MATRIX.md` را جای‌گزین می‌کند و اگر `netstat` فقط `127.0.0.1:5432`/`[::1]:5432` را نشان دهد، `ops/DEPLOY_WINDOWS.md` را هم به‌روز می‌کند. گزارش در `...\qlab_stage\apply.log` نوشته می‌شود.
+- اگر پوشهٔ موقت پاک شد، محتوای قفل با `backend/.venv/Scripts/python.exe ops/scripts/hash-lock.py --output <file>` از نو ساخته می‌شود؛ تغییر سه سند دیگر دستی است.
+- پس از ری‌استارت، این اسناد با خروجی واقعی `netstat` به‌روز می‌شوند: `docs/BOOTSTRAP_AUDIT_FA.md` (بخش ۶ و ۸)، `docs/PHASE_1_ROADMAP_FA.md` (P4) و `specs/001-icp-oes-xlsx-import/tasks.md` (T001).
+- دادهٔ واقعی (۰۲۲/۰۲۳، A13/A19/A25)، تصمیم‌های Q1–Q49 و آزمون‌های A20/A22 همچنان بازند.

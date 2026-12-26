@@ -172,6 +172,23 @@ icacls "C:\QuantisLAB" /grant "QUANTISLAB\afsoon:(OI)(CI)M"
 
 این دستور فقط در محدودهٔ `C:\QuantisLAB` اجرا می‌شود، رازها و `C:\QuantisLAB_Runtime` را در بر نمی‌گیرد و با `/remove "QUANTISLAB\afsoon"` قابل بازگشت است.
 
+## ۸.۲. بازبینی ACL مسیر رازها و دادهٔ خصوصی (پلن ۰۰۸ / T002، ۲۶ دسامبر ۲۰۲۶)
+
+خروجی `icacls` با حساب عادی `QUANTISLAB\afsoon`، بدون تغییر ACL و بدون خواندن محتوای راز:
+
+| مسیر | ACL دیده‌شده | ارزیابی |
+|---|---|---|
+| `C:\QuantisLAB_Runtime\secrets` (پوشه) | `Administrators:(F)`، `SYSTEM:(I)(OI)(CI)(F)`، `Users:(I)(OI)(CI)(RX)`، `Users:(I)(CI)(AD)`، `Users:(I)(CI)(WD)`، `CREATOR OWNER:(I)(OI)(CI)(IO)(F)` | **انحراف**: هر کاربر محلی می‌تواند نام فایل‌ها را ببیند و فایل تازه بسازد. خواندن محتوای راز ممکن نیست. |
+| `...\secrets\backend.env` | `QUANTISLAB\afsoon:(R)`، `SYSTEM:(F)`، `Administrators:(F)`؛ وراثت بسته | **قابل قبول برای توسعه**: فقط حساب توسعه‌دهنده می‌خواند و فقط مدیر/SYSTEM می‌نویسد. روی سرور باید `afsoon` با حساب سرویس `QUANTISLAB-SVC` عوض شود. |
+| `...\secrets\postgres_admin_password.txt` | `icacls`: `Access is denied` (حساب غیرمدیر حتی ACL را نمی‌خواند) | **انحراف سندی**: `ops/DEPLOY_WINDOWS.md` می‌گوید `backend.env` تنها منبع راز است. این فایل گذرواژهٔ مدیر PostgreSQL را نگه می‌دارد و باید به محل نگهداری مدیر منتقل شود یا در سند ثبت شود. |
+| `...\secrets\database-provisioned.txt` | `icacls`: `Access is denied` | یادداشت آماده‌سازی دیتابیس؛ همان انحراف مسیر. |
+| `C:\QuantisLAB_Runtime\private-files` و `C:\QuantisLAB_Runtime\logs` (پوشه‌ها) | همان الگوی `Users:(RX)+(AD)(WD)` | **انحراف**: هر کاربر محلی می‌تواند فایل تازه بسازد؛ خواندن فایل موجود به ACL خود فایل بستگی دارد. |
+| `C:\QuantisLAB` (کد برنامه) | فایل‌های اصلی `Users:(RX)`؛ `afsoon` فقط روی فایل‌های تازه‌ساخته‌شده `(F)` دارد (بخش ۸.۱) | **انحراف**: توسعه‌دهنده نمی‌تواند فایل‌های موجود را جای‌گزین کند؛ در این نوبت `backend/requirements.lock.txt`، `ops/README.md`، `docs/TEST_MATRIX.md` و `ops/DEPLOY_WINDOWS.md` به همین دلیل به‌روزرسانی نشدند. |
+
+اقدام پیشنهادی (اجرا نشده؛ نیازمند مدیر سرور و تأیید مالک): حذف وراثت `BUILTIN\Users` از `C:\QuantisLAB_Runtime` و اعطای دسترسی فقط به `Administrators`، `SYSTEM` و حساب سرویس با الگوی بخش ۲ سند `ops/DEPLOY_WINDOWS.md`؛ انتقال `postgres_admin_password.txt` به محل نگهداری مدیر؛ و اعطای دسترسی نوشتن به حساب توسعه فقط روی فایل‌های مخزن لازم. این بازبینی فقط خواندنی بود و هیچ ACL تغییر نکرد.
+
+---
+
 ## ۹. جمع‌بندی
 
 محیط «آمادهٔ شروع توسعه» است، اما «محصول» هنوز صفر است. سه پیش‌نیاز فنی پیش از اولین برش کد لازم است: نقطهٔ بازگشت Git، دسترسی‌پذیری settings برای حساب توسعه، و رفع `EPERM` در `frontend/dist`. پیش‌نیازهای علمی در `docs/SCIENTIFIC_DECISIONS_PENDING_FA.md` فهرست شده‌اند.
