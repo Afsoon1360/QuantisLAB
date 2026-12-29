@@ -4,7 +4,7 @@
 
 **Created**: ۱ آذر ۱۴۰۵ / ۲۲ نوامبر ۲۰۲۶
 
-**Status**: Implemented (S2/S3) — مشخصه بر پایهٔ قالب Spec Kit 1.4.3 تدوین شده و طراحی تکمیلی آن در `research.md`, `data-model.md`, `contracts/`, `quickstart.md` و `checklists/requirements.md` آمده است.
+**Status**: Implemented (S2/S3) — مشخصه بر پایهٔ قالب Spec Kit 1.4.3 تدوین شده و طراحی تکمیلی آن در `research.md`, `data-model.md`, `contracts/`, `quickstart.md` و `checklists/requirements.md` آمده است. همهٔ تسک‌ها از جمله T001/P4 (نمایش پس از اصلاح شنود PostgreSQL به loopback، ۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶) انجام شده‌اند.
 
 **Input**: پیشنهاد نخستین برش در `docs/PHASE_1_ROADMAP_FA.md` (برش‌های S2، S3، S5) بر اساس `docs/QuantisLab_Final_Spec_FA_v2.1.md` §6 و §17
 

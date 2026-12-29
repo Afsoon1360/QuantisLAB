@@ -16,11 +16,11 @@ description: "فهرست وظایف برش نخست ورود امن XLSX و پی
 
 ## Phase 1: Setup
 
-- [ ] T001 حل پیش‌نیازهای P1–P4 (`docs/PHASE_1_ROADMAP_FA.md`): commit اولیه، دسترسی settings، رفع `EPERM` روی `frontend/dist`، محدودکردن PostgreSQL به loopback — **نیازمند تأیید مالک**
+- [x] T001 حل پیش‌نیازهای P1–P4 (`docs/PHASE_1_ROADMAP_FA.md`): commit اولیه، دسترسی settings، رفع `EPERM` روی `frontend/dist`، محدودکردن PostgreSQL به loopback — همه انجام شد (۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶)
   - P1 (commit اولیه): انجام‌شده — `bd8ed86`.
   - P2 (دسترسی settings/رازها): **رفع شد** — `config/settings.py`، `config/urls.py` و `C:\QuantisLAB_Runtime\secrets\backend.env` اکنون نوشتنی/خواندنی‌اند؛ `manage.py check` و `migrate` بدون `settings_offline` اجرا شدند.
   - P3 (`EPERM` روی `frontend/dist`): **رفع شد** — `npm run build` بدون خطا نوشت.
-  - **P4 باز است**: `netstat` نشان می‌دهد PostgreSQL روی `0.0.0.0:5432` گوش می‌دهد؛ محدودکردن آن به `127.0.0.1` تغییر `postgresql.conf`/`pg_hba.conf` و ری‌استارت سرویس است و نیاز به تأیید مدیر سرور دارد.
+  - P4 (محدودکردن PostgreSQL به loopback): **رفع شد (۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶)** — `listen_addresses = 'localhost'` در `C:\QuantisLAB_Runtime\postgres-data\postgresql.conf` با ری‌استارت سرویس اعمال شد؛ `netstat -ano` فقط `127.0.0.1:5432` و `[::1]:5432` را نشان می‌دهد (PID 5288) و اتصال Django به دیتابیس برقرار است.
 - [x] T002 ساخت app `imports` با `backend/apps/imports/__init__.py` و ثبت در `INSTALLED_APPS` — ثبت در `config/settings.py` و `config/settings_offline.py`
 - [x] T003 [P] پیکربندی pytest برای دیتابیس تست بدون افشای راز در `backend/pytest.ini` / `backend/tests/conftest.py` — `pytest.ini` با `DJANGO_SETTINGS_MODULE=config.settings` و `addopts = --reuse-db`؛ دیتابیس تست `test_quantislab` یک‌بار با نقش ادمین ساخته شد (نقش برنامه `CREATEDB` ندارد) و هیچ رازی در فایل نیست
 - [x] T004 [P] ساخت fixture ساختگیِ ۹ شیتی برچسب‌دار در `backend/tests/fixtures/` (شامل شیت خالی، سرستون تکراری، متن/`<`/`>`/خالی/منفی) — `tests/fixtures/synthetic_workbook.py` با برچسب `SYNTHETIC TEST DATA - NOT A LABORATORY RESULT`

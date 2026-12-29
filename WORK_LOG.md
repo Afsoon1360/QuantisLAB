@@ -1,6 +1,6 @@
 # WORK_LOG — گزارش کار QuantisLAB
 
-**آخرین به‌روزرسانی:** ۵ دی ۱۴۰۵ / ۲۶ دسامبر ۲۰۲۶
+**آخرین به‌روزرسانی:** ۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶
 **محدودهٔ این گزارش:** مرحله صفر (ممیزی/برنامه‌ریزی) + برش S2/S3 (آپلود امن، پارسر ساختاری، مدل‌ها، API، migration)
 
 > این فایل تجمعی است. هیچ نتیجهٔ آزمونی در آن ثبت نشده مگر با اجرای واقعی و خروجی قابل بازتولید.
@@ -1471,4 +1471,26 @@ Q47 (سطوح اولویت)، Q48 (نحوهٔ اتصال نمونهٔ پذیرش
 - گام دستی بخش ۳۹ هنوز لازم است: در پنجرهٔ Administrator دستور `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\afsoon\AppData\Local\Temp\qlab_stage\apply.ps1"` اجرا شود. اسکریپت سرویس را ری‌استارت می‌کند، `backend/requirements.lock.txt`، `ops/README.md` و `docs/TEST_MATRIX.md` را جای‌گزین می‌کند و اگر `netstat` فقط `127.0.0.1:5432`/`[::1]:5432` را نشان دهد، `ops/DEPLOY_WINDOWS.md` را هم به‌روز می‌کند. گزارش در `...\qlab_stage\apply.log` نوشته می‌شود.
 - اگر پوشهٔ موقت پاک شد، محتوای قفل با `backend/.venv/Scripts/python.exe ops/scripts/hash-lock.py --output <file>` از نو ساخته می‌شود؛ تغییر سه سند دیگر دستی است.
 - پس از ری‌استارت، این اسناد با خروجی واقعی `netstat` به‌روز می‌شوند: `docs/BOOTSTRAP_AUDIT_FA.md` (بخش ۶ و ۸)، `docs/PHASE_1_ROADMAP_FA.md` (P4) و `specs/001-icp-oes-xlsx-import/tasks.md` (T001).
+- دادهٔ واقعی (۰۲۲/۰۲۳، A13/A19/A25)، تصمیم‌های Q1–Q49 و آزمون‌های A20/A22 همچنان بازند.
+
+## ۴۱. رفع انحراف شنود PostgreSQL و بستن T001 پلن ۰۰۱ (۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶)
+
+### کار
+
+- **P4 انجام شد:** سرویس `postgresql-x64-17` با `listen_addresses = 'localhost'` در `C:\QuantisLAB_Runtime\postgres-data\postgresql.conf` ری‌استارت شد (PID از 4248 به 5288 تغییر کرد). `netstat -ano` اکنون فقط `127.0.0.1:5432` و `[::1]:5432` را نشان می‌دهد و `0.0.0.0:5432`/`[::]:5432` وجود ندارد.
+- **اسناد با خروجی واقعی به‌روز شد:** `docs/BOOTSTRAP_AUDIT_FA.md` (بند ۳، جدول بخش ۳، بخش ۵، جدول ریسک P1، جدول تعارض‌ها)، `docs/PHASE_1_ROADMAP_FA.md` (P4 و جمع‌بندی پیش‌نیازها)، `specs/001-icp-oes-xlsx-import/tasks.md` (T001 تیک خورد؛ ۳۶/۳۶)، `specs/001-icp-oes-xlsx-import/spec.md` (`Status`)، `specs/FEATURE_INDEX.md` (ردیف ۰۰۱).
+- **چهار فایل فقط‌خواندنی هنوز اعمال نشده‌اند:** `backend/requirements.lock.txt`، `ops/README.md`، `docs/TEST_MATRIX.md`، `ops/DEPLOY_WINDOWS.md` همچنان `Users:(RX)` دارند؛ `cp` از نسخهٔ آماده در `C:\Users\afsoon\AppData\Local\Temp\qlab_stage\` با `Permission denied` رد شد. `apply.log` ساخته نشد، پس `apply.ps1` اجرا نشده است.
+
+### چک‌ها
+
+| چک | نتیجه |
+|---|---|
+| `netstat -ano` | فقط `127.0.0.1:5432` و `[::1]:5432` (LISTENING، PID 5288) |
+| اتصال Django به دیتابیس (`connection.ensure_connection()`) | برقرار؛ خطای بعدی فقط `AttributeError` روی `server_version` در اسنیپت آزمون بود |
+| `cp` نسخه‌های آماده به چهار فایل مقصد | `Permission denied` برای هر چهار فایل (بدون تغییر) |
+| `sha256` در `backend/requirements.lock.txt` | صفر مورد؛ فایل هنوز قفل ساده است |
+
+### مسدود / گام دستی مدیر
+
+- گام دستی مدیر برای چهار فایل باز است: پنجرهٔ Administrator و اجرای `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\afsoon\AppData\Local\Temp\qlab_stage\apply.ps1"`. از آنجا که شنود اکنون loopback است، شرط کپی `ops/DEPLOY_WINDOWS.md` هم برقرار می‌شود.
 - دادهٔ واقعی (۰۲۲/۰۲۳، A13/A19/A25)، تصمیم‌های Q1–Q49 و آزمون‌های A20/A22 همچنان بازند.
